@@ -1,0 +1,2568 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Versatile Gauge OCR & Thống Kê</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --primary: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --warn: #d97706;
+      --warn-soft: #fffbeb;
+      --ok: #059669;
+      --ok-soft: #ecfdf5;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overscroll-behavior-y: none;
+      overflow-x: hidden;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    input, select, textarea, button {
+      font-family: inherit;
+    }
+
+    input, select, textarea {
+      font-size: 16px;
+    }
+
+    .touch-btn {
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      touch-action: manipulation;
+    }
+
+    .pill-scroll {
+      display: flex;
+      gap: 0.5rem;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: none;
+    }
+    .pill-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.52);
+      z-index: 60;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 0;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    @media (min-width: 768px) {
+      .modal-backdrop {
+        align-items: center;
+        padding: 16px;
+      }
+      .modal-sheet {
+        border-radius: 18px !important;
+        max-height: 88vh !important;
+      }
+    }
+    .modal-sheet {
+      width: 100%;
+      max-width: 560px;
+      max-height: 92vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border-radius: 20px 20px 0 0;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.28);
+    }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid var(--line);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    .toast-wrap {
+      position: fixed;
+      top: 68px;
+      left: 12px;
+      right: 12px;
+      z-index: 80;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+      align-items: center;
+    }
+    .toast-item {
+      pointer-events: auto;
+      max-width: 480px;
+      width: 100%;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.18);
+    }
+
+    .app-view {
+      display: none;
+    }
+    .app-view.active {
+      display: block;
+    }
+
+    .sticky-col {
+      position: sticky;
+      left: 0;
+      background: inherit;
+      z-index: 1;
+    }
+
+    @media (min-width: 1024px) {
+      .bottom-nav {
+        display: none;
+      }
+      .desktop-tabs {
+        display: flex !important;
+      }
+      main {
+        padding-bottom: 36px !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- TOP HEADER -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
+    <div class="max-w-6xl mx-auto px-3 sm:px-4 h-14 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-blue-700 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <i data-lucide="scan-line" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <h1 class="text-sm sm:text-base font-bold text-slate-900 truncate">Gauge OCR</h1>
+            <span id="appVersionBadge" class="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 shrink-0">v1.2.1</span>
+          </div>
+          <p id="headerSubtitle" class="text-[11px] text-slate-500 truncate">Versatile Technology · 0 mẫu</p>
+        </div>
+      </div>
+
+      <!-- Desktop Tabs -->
+      <nav class="desktop-tabs hidden items-center gap-1 bg-slate-100 p-1 rounded-xl">
+        <button type="button" data-view="capture" class="nav-tab touch-btn px-3 py-1.5 min-h-[36px] rounded-lg text-sm font-semibold">
+          <i data-lucide="camera" class="w-4 h-4"></i> Tải ảnh
+        </button>
+        <button type="button" data-view="review" class="nav-tab touch-btn px-3 py-1.5 min-h-[36px] rounded-lg text-sm font-semibold">
+          <i data-lucide="list-checks" class="w-4 h-4"></i> Kiểm tra
+        </button>
+        <button type="button" data-view="stats" class="nav-tab touch-btn px-3 py-1.5 min-h-[36px] rounded-lg text-sm font-semibold">
+          <i data-lucide="bar-chart-3" class="w-4 h-4"></i> Thống kê
+        </button>
+      </nav>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btnUndo" type="button" title="Hoàn tác" disabled
+          class="touch-btn min-h-[40px] w-10 rounded-xl border border-slate-200 bg-white text-slate-700 disabled:opacity-40 hover:bg-slate-50">
+          <i data-lucide="undo-2" class="w-4 h-4"></i>
+        </button>
+        <button id="btnOpenSettings" type="button" title="Cài đặt API"
+          class="touch-btn min-h-[40px] px-2.5 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50">
+          <i data-lucide="settings" class="w-4 h-4"></i>
+          <span id="apiDot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toastContainer" class="toast-wrap" aria-live="polite"></div>
+
+  <!-- MAIN CONTENT -->
+  <main class="max-w-6xl mx-auto px-3 sm:px-4 pt-3 pb-24">
+    <!-- VIEW 1: CAPTURE / IMPORT -->
+    <section id="view-capture" class="app-view active space-y-3">
+      <!-- Status banner -->
+      <div id="apiStatusBanner" class="rounded-2xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 flex items-start gap-2.5 text-sm text-amber-900">
+        <i data-lucide="key-round" class="w-4 h-4 mt-0.5 shrink-0 text-amber-600"></i>
+        <div class="flex-1 min-w-0">
+          <span class="font-semibold">Chế độ kết hợp (Hybrid):</span> Chưa nhập Gemini API Key nên bạn vẫn dùng đầy đủ nhập tay, dán bảng Excel/text và xem dữ liệu mẫu. Nhấn <button type="button" id="btnBannerSettings" class="underline font-semibold text-amber-800">Cài đặt</button> để bật đọc ảnh tự động bằng AI Vision.
+        </div>
+      </div>
+
+      <!-- Primary upload card -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Chụp hoặc tải ảnh màn hình máy đo</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Hỗ trợ cùng lúc 3 định dạng: Back End SP, Back End TIR và PT012E (kPa)</p>
+          </div>
+          <span id="sessionBadge" class="text-[11px] font-semibold px-2 py-1 rounded-full bg-blue-50 text-blue-700 shrink-0">0 ảnh</span>
+        </div>
+
+        <input id="imageFileInput" type="file" accept="image/*" multiple class="hidden" />
+        <label for="imageFileInput"
+          class="cursor-pointer rounded-2xl border-2 border-dashed border-blue-300 bg-blue-50/60 hover:bg-blue-50 active:bg-blue-100 transition p-5 flex flex-col items-center justify-center text-center gap-2 min-h-[132px]">
+          <div class="w-12 h-12 rounded-2xl bg-blue-700 text-white flex items-center justify-center shadow">
+            <i data-lucide="image-plus" class="w-6 h-6"></i>
+          </div>
+          <div class="text-sm font-bold text-blue-900">Chọn ảnh từ thư viện hoặc chụp ảnh</div>
+          <div class="text-xs text-blue-700/80">Chọn nhiều ảnh cùng lúc để gom tính chung theo PROFILE / TYPE</div>
+        </label>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <button id="btnRunOcrAll" type="button"
+            class="touch-btn col-span-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-semibold text-sm px-4 shadow-sm disabled:opacity-50">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+            <span id="btnRunOcrText">Đọc ảnh bằng AI Vision</span>
+          </button>
+          <button id="btnOpenAddRow" type="button"
+            class="touch-btn rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 font-semibold text-sm px-3">
+            <i data-lucide="plus" class="w-4 h-4"></i> Nhập tay
+          </button>
+          <button id="btnOpenPaste" type="button"
+            class="touch-btn rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 font-semibold text-sm px-3">
+            <i data-lucide="clipboard-paste" class="w-4 h-4"></i> Dán bảng
+          </button>
+        </div>
+
+        <!-- Last OCR Error Box -->
+        <div id="ocrErrorBanner" class="hidden rounded-xl bg-red-50 border border-red-200 p-3 text-xs text-red-800 leading-relaxed break-words"></div>
+
+        <!-- Progress area -->
+        <div id="ocrProgressWrap" class="hidden rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-1.5">
+          <div class="flex items-center justify-between text-xs font-semibold text-slate-700">
+            <span id="ocrProgressLabel">Đang phân tích ảnh...</span>
+            <span id="ocrProgressPct" class="tabular">0%</span>
+          </div>
+          <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+            <div id="ocrProgressBar" class="h-full bg-blue-600 transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Uploaded images queue -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-sm font-bold text-slate-900">Danh sách ảnh phiên hiện tại</h3>
+          <div class="flex items-center gap-2">
+            <button id="btnLoadDemo" type="button"
+              class="touch-btn min-h-[36px] px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">
+              <i data-lucide="flask-conical" class="w-3.5 h-3.5"></i> Nạp mẫu 4 ảnh
+            </button>
+            <button id="btnClearImages" type="button"
+              class="touch-btn min-h-[36px] px-2.5 rounded-lg text-red-600 hover:bg-red-50 text-xs font-semibold">
+              Xóa ảnh
+            </button>
+          </div>
+        </div>
+        <div id="imageQueueList" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+      </div>
+
+      <!-- Quick summary strip -->
+      <div class="grid grid-cols-3 gap-2">
+        <div class="bg-white rounded-2xl border border-slate-200 p-3 text-center">
+          <div id="quickTotalCount" class="text-xl font-bold text-slate-900 tabular">0</div>
+          <div class="text-[11px] font-medium text-slate-500">Tổng dòng</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-amber-200 p-3 text-center">
+          <div id="quickSuspectCount" class="text-xl font-bold text-amber-600 tabular">0</div>
+          <div class="text-[11px] font-medium text-slate-500">Cần kiểm tra</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-red-200 p-3 text-center">
+          <div id="quickRedCount" class="text-xl font-bold text-red-600 tabular">0</div>
+          <div class="text-[11px] font-medium text-slate-500">Ô đỏ / Trùng</div>
+        </div>
+      </div>
+
+      <!-- Supported formats info -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm">
+        <div class="text-xs font-bold text-slate-500 uppercase tracking-wide mb-2">Mẹo chụp chuẩn để đọc số ít lỗi nhất</div>
+        <ul class="text-xs text-slate-600 space-y-1.5 list-disc pl-4">
+          <li>Giữ điện thoại song song mặt màn hình máy đo, tránh chụp xiên góc quá lớn.</li>
+          <li>Tránh ánh đèn phản chiếu thẳng vào vùng số màu đỏ (cột <span class="font-semibold">Dome</span>).</li>
+          <li>Nếu chụp gối đầu giữa 2 ảnh, app tự gắn cờ <span class="font-semibold text-amber-700">Trùng</span> theo <span class="font-semibold">TIME/ID</span> để không tính đúp.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- VIEW 2: REVIEW & EDIT -->
+    <section id="view-review" class="app-view space-y-3">
+      <!-- Toolbar -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-sm space-y-2.5">
+        <div class="flex items-center gap-2">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input id="reviewSearchInput" type="search" placeholder="Tìm PROFILE, TYPE, thời gian..."
+              class="w-full h-11 pl-9 pr-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-blue-500 focus:outline-none text-sm" />
+          </div>
+          <button id="btnAddRowFromReview" type="button"
+            class="touch-btn min-h-[44px] px-3 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold shrink-0">
+            <i data-lucide="plus" class="w-4 h-4"></i> Thêm
+          </button>
+        </div>
+
+        <div class="pill-scroll" id="reviewFilterPills">
+          <button type="button" data-filter="all" class="filter-pill touch-btn min-h-[38px] px-3 rounded-full text-xs font-semibold whitespace-nowrap border"></button>
+          <button type="button" data-filter="suspect" class="filter-pill touch-btn min-h-[38px] px-3 rounded-full text-xs font-semibold whitespace-nowrap border"></button>
+          <button type="button" data-filter="duplicate" class="filter-pill touch-btn min-h-[38px] px-3 rounded-full text-xs font-semibold whitespace-nowrap border"></button>
+          <button type="button" data-filter="red" class="filter-pill touch-btn min-h-[38px] px-3 rounded-full text-xs font-semibold whitespace-nowrap border"></button>
+          <button type="button" data-filter="SP" class="filter-pill touch-btn min-h-[38px] px-3 rounded-full text-xs font-semibold whitespace-nowrap border"></button>
+          <button type="button" data-filter="TIR" class="filter-pill touch-btn min-h-[38px] px-3 rounded-full text-xs font-semibold whitespace-nowrap border"></button>
+          <button type="button" data-filter="PT012E" class="filter-pill touch-btn min-h-[38px] px-3 rounded-full text-xs font-semibold whitespace-nowrap border"></button>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 text-xs">
+          <span id="reviewCountLabel" class="text-slate-600 font-medium">Hiển thị 0 dòng</span>
+          <div class="flex items-center gap-2">
+            <button id="btnAutoExcludeDuplicates" type="button"
+              class="touch-btn min-h-[34px] px-2.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-semibold text-xs">
+              Bỏ dòng trùng
+            </button>
+            <button id="btnClearData" type="button"
+              class="touch-btn min-h-[34px] px-2.5 rounded-lg text-red-600 hover:bg-red-50 font-semibold text-xs">
+              Xóa hết
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Desktop Split View Wrapper -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
+        <!-- Optional Image Preview on Desktop -->
+        <div id="reviewImagePanel" class="hidden lg:block lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-3 shadow-sm sticky top-16">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-slate-700">Ảnh gốc đối chiếu</span>
+            <select id="reviewImageSelect" class="text-xs border border-slate-200 rounded-lg px-2 py-1 bg-slate-50 max-w-[180px]"></select>
+          </div>
+          <div id="reviewImageStage" class="rounded-xl bg-slate-100 border border-slate-200 overflow-hidden min-h-[220px] flex items-center justify-center text-xs text-slate-400">
+            Chưa có ảnh đính kèm
+          </div>
+        </div>
+
+        <!-- Records Container (Card View on Mobile, Compact Table on Desktop) -->
+        <div class="lg:col-span-8 space-y-2.5">
+          <!-- Mobile Cards -->
+          <div id="reviewCardsList" class="lg:hidden space-y-2.5"></div>
+
+          <!-- Desktop Table -->
+          <div class="hidden lg:block bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-slate-600">
+                  <th class="px-2.5 py-2.5 font-semibold sticky-col bg-slate-50">Dùng</th>
+                  <th class="px-2.5 py-2.5 font-semibold">MODE</th>
+                  <th class="px-2.5 py-2.5 font-semibold">TIME / ID</th>
+                  <th class="px-2.5 py-2.5 font-semibold">PROFILE</th>
+                  <th class="px-2.5 py-2.5 font-semibold">TYPE</th>
+                  <th class="px-2.5 py-2.5 font-semibold text-right">Giá trị / Max</th>
+                  <th class="px-2.5 py-2.5 font-semibold text-right">Min (TIR)</th>
+                  <th class="px-2.5 py-2.5 font-semibold">Trạng thái</th>
+                  <th class="px-2.5 py-2.5 font-semibold text-right">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="reviewTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+
+          <div id="reviewEmptyState" class="hidden bg-white rounded-2xl border border-slate-200 p-8 text-center">
+            <i data-lucide="inbox" class="w-8 h-8 mx-auto text-slate-300 mb-2"></i>
+            <div class="text-sm font-semibold text-slate-700">Chưa có dòng dữ liệu nào phù hợp</div>
+            <div class="text-xs text-slate-500 mt-1">Tải ảnh, nhấn "Nạp mẫu 4 ảnh" hoặc thêm dữ liệu thủ công ở tab Tải ảnh.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: STATS & EXPORT -->
+    <section id="view-stats" class="app-view space-y-3">
+      <!-- Action Bar -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Tổng hợp theo loại thông số</h2>
+          <p id="statsMetaSubtitle" class="text-xs text-slate-500">Tự động gom nhóm theo PROFILE · MODE · TYPE</p>
+        </div>
+        <div class="grid grid-cols-2 sm:flex items-center gap-2">
+          <button id="btnExportExcel" type="button"
+            class="touch-btn rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold px-3.5 shadow-sm">
+            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Xuất Excel
+          </button>
+          <button id="btnExportCsv" type="button"
+            class="touch-btn rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-sm font-semibold px-3">
+            <i data-lucide="download" class="w-4 h-4"></i> CSV
+          </button>
+        </div>
+      </div>
+
+      <!-- Mode filter pills -->
+      <div class="pill-scroll" id="statsModePills">
+        <button type="button" data-stats-mode="ALL" class="stats-pill touch-btn min-h-[38px] px-3.5 rounded-full text-xs font-semibold border whitespace-nowrap">Tất cả nhóm</button>
+        <button type="button" data-stats-mode="SP" class="stats-pill touch-btn min-h-[38px] px-3.5 rounded-full text-xs font-semibold border whitespace-nowrap">Back End SP</button>
+        <button type="button" data-stats-mode="TIR" class="stats-pill touch-btn min-h-[38px] px-3.5 rounded-full text-xs font-semibold border whitespace-nowrap">Back End TIR</button>
+        <button type="button" data-stats-mode="PT012E" class="stats-pill touch-btn min-h-[38px] px-3.5 rounded-full text-xs font-semibold border whitespace-nowrap">PT012E (kPa)</button>
+      </div>
+
+      <!-- Summary KPIs -->
+      <div id="statsKpiGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+
+      <!-- Grouped Stats Cards -->
+      <div id="statsGroupCards" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+
+      <div id="statsEmptyState" class="hidden bg-white rounded-2xl border border-slate-200 p-8 text-center">
+        <i data-lucide="bar-chart-2" class="w-8 h-8 mx-auto text-slate-300 mb-2"></i>
+        <div class="text-sm font-semibold text-slate-700">Chưa có dữ liệu hợp lệ để thống kê</div>
+        <div class="text-xs text-slate-500 mt-1">Thêm hoặc kích hoạt ít nhất một dòng ở tab Kiểm tra.</div>
+      </div>
+
+      <!-- Summary Compact Table (for desktop / quick scan) -->
+      <div id="statsTableWrap" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
+        <div class="px-4 py-2.5 border-b border-slate-100 flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-700 uppercase tracking-wide">Bảng so sánh nhanh</span>
+          <button id="btnCopySummary" type="button"
+            class="touch-btn min-h-[32px] px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy bảng
+          </button>
+        </div>
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="bg-slate-50 border-b border-slate-200 text-slate-600">
+              <th class="px-3 py-2 font-semibold sticky-col bg-slate-50">Nhóm (PROFILE · MODE · TYPE)</th>
+              <th class="px-3 py-2 font-semibold text-right">n</th>
+              <th class="px-3 py-2 font-semibold text-right">Min</th>
+              <th class="px-3 py-2 font-semibold text-right">Max</th>
+              <th class="px-3 py-2 font-semibold text-right">Range</th>
+              <th class="px-3 py-2 font-semibold text-right">Trung bình</th>
+              <th class="px-3 py-2 font-semibold text-right">StdDev</th>
+              <th class="px-3 py-2 font-semibold text-right">Ô đỏ</th>
+            </tr>
+          </thead>
+          <tbody id="statsTableBody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- MOBILE BOTTOM NAVIGATION -->
+  <nav class="bottom-nav" aria-label="Điều hướng chính">
+    <div class="grid grid-cols-3 max-w-lg mx-auto">
+      <button type="button" data-view="capture" class="nav-tab flex flex-col items-center justify-center py-2 min-h-[58px] text-[11px] font-semibold gap-1">
+        <i data-lucide="camera" class="w-5 h-5"></i>
+        <span>Tải ảnh</span>
+      </button>
+      <button type="button" data-view="review" class="nav-tab relative flex flex-col items-center justify-center py-2 min-h-[58px] text-[11px] font-semibold gap-1">
+        <i data-lucide="list-checks" class="w-5 h-5"></i>
+        <span>Kiểm tra</span>
+        <span id="navBadgeSuspect" class="hidden absolute top-1.5 right-[26%] min-w-[18px] h-[18px] px-1 rounded-full bg-amber-500 text-white text-[10px] font-bold flex items-center justify-center tabular">0</span>
+      </button>
+      <button type="button" data-view="stats" class="nav-tab flex flex-col items-center justify-center py-2 min-h-[58px] text-[11px] font-semibold gap-1">
+        <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+        <span>Thống kê</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- MODAL: SETTINGS (APPS SCRIPT PROXY / GEMINI API KEY) -->
+  <div id="modalSettings" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal-sheet p-4 sm:p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="settingsTitle" class="text-base font-bold text-slate-900">Cài đặt kết nối AI Vision</h3>
+        <button type="button" data-close-modal="modalSettings" class="touch-btn min-h-[40px] w-10 rounded-xl hover:bg-slate-100 text-slate-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl">
+        <button type="button" id="btnModeProxy" class="touch-btn min-h-[38px] rounded-lg text-xs font-semibold transition bg-white text-blue-700 shadow-sm">
+          Apps Script Proxy (Nhóm)
+        </button>
+        <button type="button" id="btnModeDirect" class="touch-btn min-h-[38px] rounded-lg text-xs font-semibold transition text-slate-600">
+          API Key trực tiếp
+        </button>
+      </div>
+
+      <div id="settingsProxyWrap" class="space-y-3">
+        <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-3 text-xs text-emerald-900 leading-relaxed">
+          <b>Khuyên dùng cho nhiều người:</b> API key thật được giấu kín trong <i>Script Properties</i> trên Google Apps Script. Nhân viên chỉ dán URL Web App này (và mã PIN nếu bạn đặt).
+        </div>
+        <div>
+          <label for="inputProxyUrl" class="block text-xs font-semibold text-slate-700 mb-1">URL Google Apps Script Web App</label>
+          <input id="inputProxyUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec"
+            class="w-full h-11 px-3 rounded-xl border border-slate-300 focus:border-blue-600 focus:outline-none text-sm" />
+        </div>
+        <div>
+          <label for="inputPasscode" class="block text-xs font-semibold text-slate-700 mb-1">Mã PIN truy cập (tùy chọn)</label>
+          <input id="inputPasscode" type="password" placeholder="Để trống nếu không đặt APP_PASSCODE"
+            class="w-full h-11 px-3 rounded-xl border border-slate-300 focus:border-blue-600 focus:outline-none text-sm" />
+        </div>
+      </div>
+
+      <div id="settingsDirectWrap" class="hidden space-y-3">
+        <div class="rounded-xl bg-blue-50 border border-blue-100 p-3 text-xs text-blue-900 leading-relaxed">
+          Dành cho dùng cá nhân 1 máy. API key lưu cục bộ trên trình duyệt (<code>localStorage</code>) và gửi trực tiếp đến Google.
+        </div>
+        <div>
+          <label for="inputApiKey" class="block text-xs font-semibold text-slate-700 mb-1">Gemini API Key</label>
+          <input id="inputApiKey" type="password" placeholder="AIza..."
+            class="w-full h-11 px-3 rounded-xl border border-slate-300 focus:border-blue-600 focus:outline-none" />
+        </div>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label for="inputModelName" class="block text-xs font-semibold text-slate-700 mb-1">Model Vision</label>
+          <select id="inputModelName" class="w-full h-11 px-3 rounded-xl border border-slate-300 bg-white focus:border-blue-600 focus:outline-none">
+            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Khuyên dùng - mới nhất)</option>
+            <option value="gemini-3.5-flash">gemini-3.5-flash</option>
+            <option value="gemini-2.5-flash">gemini-2.5-flash (Cũ)</option>
+            <option value="gemini-2.5-pro">gemini-2.5-pro (Cũ)</option>
+          </select>
+        </div>
+        <div class="flex items-center justify-between text-xs text-slate-500 pt-1">
+          <span>Phiên bản ứng dụng</span>
+          <span id="settingsVersionText" class="font-semibold text-slate-700">v1.2.1</span>
+        </div>
+      </div>
+
+      <div id="testConnResult" class="hidden rounded-xl p-2.5 text-xs leading-relaxed border"></div>
+
+      <button id="btnTestConnection" type="button"
+        class="touch-btn w-full rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-800 font-semibold text-sm">
+        <i data-lucide="wifi" class="w-4 h-4"></i> Kiểm tra kết nối trước
+      </button>
+
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button id="btnClearApiKey" type="button"
+          class="touch-btn rounded-xl border border-red-200 bg-red-50 text-red-700 font-semibold text-sm">
+          Xóa cấu hình
+        </button>
+        <button id="btnSaveSettings" type="button"
+          class="touch-btn rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-semibold text-sm">
+          Lưu cài đặt
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD / EDIT RECORD -->
+  <div id="modalRecord" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="recordModalTitle">
+    <div class="modal-sheet p-4 sm:p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="recordModalTitle" class="text-base font-bold text-slate-900">Thêm dòng dữ liệu</h3>
+        <button type="button" data-close-modal="modalRecord" class="touch-btn min-h-[40px] w-10 rounded-xl hover:bg-slate-100 text-slate-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="recordForm" class="space-y-3">
+        <input id="recId" type="hidden" />
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="recSourceType" class="block text-xs font-semibold text-slate-700 mb-1">Chế độ / Thiết bị</label>
+            <select id="recSourceType" class="w-full h-11 px-3 rounded-xl border border-slate-300 bg-white">
+              <option value="SP">Back End SP</option>
+              <option value="TIR">Back End TIR</option>
+              <option value="PT012E">PT012E (kPa)</option>
+            </select>
+          </div>
+          <div>
+            <label for="recTime" class="block text-xs font-semibold text-slate-700 mb-1">Thời gian (TIME)</label>
+            <input id="recTime" type="text" placeholder="17:28:51"
+              class="w-full h-11 px-3 rounded-xl border border-slate-300 tabular" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="recProfile" class="block text-xs font-semibold text-slate-700 mb-1">PROFILE</label>
+            <input id="recProfile" type="text" list="profileSuggestions" placeholder="211X330MLX202" required
+              class="w-full h-11 px-3 rounded-xl border border-slate-300" />
+            <datalist id="profileSuggestions">
+              <option value="211X330MLX202"></option>
+              <option value="204X330MLX202"></option>
+              <option value="211"></option>
+            </datalist>
+          </div>
+          <div>
+            <label for="recType" class="block text-xs font-semibold text-slate-700 mb-1">Loại thông số (TYPE)</label>
+            <input id="recType" type="text" list="typeSuggestions" placeholder="Dome" required
+              class="w-full h-11 px-3 rounded-xl border border-slate-300" />
+            <datalist id="typeSuggestions">
+              <option value="Dome"></option>
+              <option value="Height"></option>
+              <option value="Flange"></option>
+              <option value="PRESSURE"></option>
+              <option value="GROWTH"></option>
+            </datalist>
+          </div>
+        </div>
+
+        <div id="recSeqWrap" class="hidden">
+          <label for="recSeqId" class="block text-xs font-semibold text-slate-700 mb-1">Mã dòng PT012E (ID)</label>
+          <input id="recSeqId" type="text" placeholder="2076"
+            class="w-full h-11 px-3 rounded-xl border border-slate-300 tabular" />
+        </div>
+
+        <div id="recSingleValWrap">
+          <label for="recValue" class="block text-xs font-semibold text-slate-700 mb-1">Giá trị đo</label>
+          <input id="recValue" type="text" inputmode="decimal" placeholder="10.381"
+            class="w-full h-11 px-3 rounded-xl border border-slate-300 tabular" />
+        </div>
+
+        <div id="recTirValWrap" class="hidden grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="recMax" class="block text-xs font-semibold text-slate-700 mb-1">Max</label>
+            <input id="recMax" type="text" inputmode="decimal" placeholder="145.559"
+              class="w-full h-11 px-3 rounded-xl border border-slate-300 tabular" />
+          </div>
+          <div>
+            <label for="recMin" class="block text-xs font-semibold text-slate-700 mb-1">Min</label>
+            <input id="recMin" type="text" inputmode="decimal" placeholder="145.418"
+              class="w-full h-11 px-3 rounded-xl border border-slate-300 tabular" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <label class="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2.5 min-h-[44px] cursor-pointer text-xs font-semibold text-slate-700">
+            <input id="recIsRed" type="checkbox" class="w-4 h-4 accent-red-600" />
+            Ô đỏ (NG)
+          </label>
+          <label class="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2.5 min-h-[44px] cursor-pointer text-xs font-semibold text-slate-700">
+            <input id="recExcluded" type="checkbox" class="w-4 h-4 accent-slate-700" />
+            Loại khỏi tính
+          </label>
+        </div>
+
+        <div>
+          <label for="recNote" class="block text-xs font-semibold text-slate-700 mb-1">Ghi chú</label>
+          <input id="recNote" type="text" placeholder="Tùy chọn..."
+            class="w-full h-11 px-3 rounded-xl border border-slate-300" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button type="button" data-close-modal="modalRecord"
+            class="touch-btn rounded-xl border border-slate-200 bg-white text-slate-700 font-semibold text-sm">
+            Hủy
+          </button>
+          <button type="submit"
+            class="touch-btn rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-semibold text-sm">
+            Lưu dòng
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: QUICK PASTE -->
+  <div id="modalPaste" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="pasteTitle">
+    <div class="modal-sheet p-4 sm:p-5 space-y-3.5">
+      <div class="flex items-center justify-between">
+        <h3 id="pasteTitle" class="text-base font-bold text-slate-900">Dán nhanh danh sách số (Offline)</h3>
+        <button type="button" data-close-modal="modalPaste" class="touch-btn min-h-[40px] w-10 rounded-xl hover:bg-slate-100 text-slate-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2">
+        <div>
+          <label for="pasteMode" class="block text-[11px] font-semibold text-slate-700 mb-1">Chế độ</label>
+          <select id="pasteMode" class="w-full h-10 px-2 rounded-xl border border-slate-300 bg-white text-sm">
+            <option value="SP">SP</option>
+            <option value="TIR">TIR</option>
+            <option value="PT012E">PT012E</option>
+          </select>
+        </div>
+        <div>
+          <label for="pasteProfile" class="block text-[11px] font-semibold text-slate-700 mb-1">PROFILE</label>
+          <input id="pasteProfile" type="text" value="211X330MLX202"
+            class="w-full h-10 px-2.5 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div>
+          <label for="pasteType" class="block text-[11px] font-semibold text-slate-700 mb-1">TYPE</label>
+          <input id="pasteType" type="text" value="Dome"
+            class="w-full h-10 px-2.5 rounded-xl border border-slate-300 text-sm" />
+        </div>
+      </div>
+
+      <div>
+        <label for="pasteTextarea" class="block text-xs font-semibold text-slate-700 mb-1">
+          Mỗi dòng 1 giá trị (hoặc <code>Max Min</code> cho TIR, hoặc <code>ID TIME PRESSURE</code>)
+        </label>
+        <textarea id="pasteTextarea" rows="6" placeholder="10.381&#10;10.351&#10;10.314"
+          class="w-full p-3 rounded-xl border border-slate-300 focus:border-blue-600 focus:outline-none tabular text-sm"></textarea>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" data-close-modal="modalPaste"
+          class="touch-btn rounded-xl border border-slate-200 bg-white text-slate-700 font-semibold text-sm">
+          Đóng
+        </button>
+        <button id="btnParsePaste" type="button"
+          class="touch-btn rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-semibold text-sm">
+          Thêm vào bảng
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: IMAGE LIGHTBOX -->
+  <div id="modalLightbox" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="lightboxTitle">
+    <div class="modal-sheet p-3 sm:p-4 space-y-3 max-w-2xl">
+      <div class="flex items-center justify-between gap-2">
+        <h3 id="lightboxTitle" class="text-sm font-bold text-slate-900 truncate">Xem ảnh gốc</h3>
+        <button type="button" data-close-modal="modalLightbox" class="touch-btn min-h-[40px] w-10 rounded-xl hover:bg-slate-100 text-slate-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="bg-slate-900 rounded-xl overflow-hidden flex items-center justify-center max-h-[72vh]">
+        <img id="lightboxImg" src="" alt="Ảnh màn hình máy đo" class="max-w-full max-h-[72vh] object-contain" />
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CONFIRM ACTION -->
+  <div id="modalConfirm" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-sheet p-5 space-y-4 max-w-sm">
+      <h3 id="confirmTitle" class="text-base font-bold text-slate-900">Xác nhận</h3>
+      <p id="confirmMessage" class="text-sm text-slate-600 leading-relaxed"></p>
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" data-close-modal="modalConfirm"
+          class="touch-btn rounded-xl border border-slate-200 bg-white text-slate-700 font-semibold text-sm">
+          Hủy
+        </button>
+        <button id="btnConfirmOk" type="button"
+          class="touch-btn rounded-xl bg-red-600 hover:bg-red-700 text-white font-semibold text-sm">
+          Xác nhận
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const APP_VERSION = 'v1.2.1';
+    // === CẤU HÌNH MẶC ĐỊNH KHI ĐẨY LÊN GITHUB / VERCEL ===
+    // AN TOÀN: Chỉ dán URL Apps Script Web App (.../exec) vào đây.
+    // TUYỆT ĐỐI KHÔNG dán Gemini API Key (AIza...) vào file HTML này.
+    const DEFAULT_PROXY_URL = 'https://script.google.com/macros/s/AKfycbzlaGizTJSTK4FgEnc34LqlNbpziveelSSiT19PZXItk2pBgx38P8dr9tqJxnnYW3tGvA/exec';
+    const DEFAULT_PASSCODE = '2026';
+    const STORAGE_KEYS = {
+      authMode: 'vg_ocr_auth_mode',
+      proxyUrl: 'vg_ocr_proxy_url',
+      passcode: 'vg_ocr_passcode',
+      apiKey: 'vg_ocr_api_key',
+      modelName: 'vg_ocr_model_name'
+    };
+    const DB_NAME = 'versatile_gauge_ocr_db';
+    const DB_VERSION = 1;
+    const STORE_RECORDS = 'records';
+    const MAX_UNDO = 30;
+
+    // Grounded sample records directly extracted from the user's 4 uploaded Versatile Technology screens
+    const DEMO_RECORDS = [
+      // Image 1: TIR (204X330MLX202)
+      { sourceType: 'TIR', time: '17:39:43', profile: '204X330MLX202', mode: 'TIR', type: 'Dome', value: null, max: 10.519, min: null, isRedFlag: false, note: 'Mẫu ảnh 1 (thiếu Min)' },
+      { sourceType: 'TIR', time: '', profile: '204X330MLX202', mode: 'TIR', type: 'Height', value: null, max: 145.559, min: 145.418, isRedFlag: false, note: 'Mẫu ảnh 1' },
+      { sourceType: 'TIR', time: '17:39:29', profile: '204X330MLX202', mode: 'TIR', type: 'Flange', value: null, max: 2.209, min: 2.050, isRedFlag: false, note: 'Mẫu ảnh 1' },
+      // Image 2: SP (211X330MLX202)
+      { sourceType: 'SP', time: '17:28:51', profile: '211X330MLX202', mode: 'SP', type: 'Dome', value: 10.381, max: null, min: null, isRedFlag: true, note: 'Mẫu ảnh 2' },
+      { sourceType: 'SP', time: '17:28:51', profile: '211X330MLX202', mode: 'SP', type: 'Height', value: 115.292, max: null, min: null, isRedFlag: false, note: 'Mẫu ảnh 2' },
+      { sourceType: 'SP', time: '17:28:43', profile: '211X330MLX202', mode: 'SP', type: 'Dome', value: 10.351, max: null, min: null, isRedFlag: true, note: 'Mẫu ảnh 2' },
+      { sourceType: 'SP', time: '17:28:43', profile: '211X330MLX202', mode: 'SP', type: 'Height', value: 115.306, max: null, min: null, isRedFlag: false, note: 'Mẫu ảnh 2' },
+      { sourceType: 'SP', time: '17:28:34', profile: '211X330MLX202', mode: 'SP', type: 'Dome', value: 10.314, max: null, min: null, isRedFlag: true, note: 'Mẫu ảnh 2' },
+      { sourceType: 'SP', time: '17:28:34', profile: '211X330MLX202', mode: 'SP', type: 'Height', value: 115.218, max: null, min: null, isRedFlag: false, note: 'Mẫu ảnh 2' },
+      { sourceType: 'SP', time: '17:28:26', profile: '211X330MLX202', mode: 'SP', type: 'Dome', value: 10.335, max: null, min: null, isRedFlag: true, note: 'Mẫu ảnh 2' },
+      { sourceType: 'SP', time: '17:28:26', profile: '211X330MLX202', mode: 'SP', type: 'Height', value: 115.204, max: null, min: null, isRedFlag: false, note: 'Mẫu ảnh 2' },
+      { sourceType: 'SP', time: '17:28:19', profile: '211X330MLX202', mode: 'SP', type: 'Dome', value: 10.285, max: null, min: null, isRedFlag: true, note: 'Mẫu ảnh 2' },
+      { sourceType: 'SP', time: '17:28:19', profile: '211X330MLX202', mode: 'SP', type: 'Height', value: 115.282, max: null, min: null, isRedFlag: false, note: 'Mẫu ảnh 2' },
+      { sourceType: 'SP', time: '17:28:11', profile: '211X330MLX202', mode: 'SP', type: 'Dome', value: 10.344, max: null, min: null, isRedFlag: true, note: 'Mẫu ảnh 2' },
+      { sourceType: 'SP', time: '17:28:11', profile: '211X330MLX202', mode: 'SP', type: 'Height', value: 115.182, max: null, min: null, isRedFlag: false, note: 'Mẫu ảnh 2' },
+      { sourceType: 'SP', time: '17:27:59', profile: '211X330MLX202', mode: 'SP', type: 'Dome', value: 10.290, max: null, min: null, isRedFlag: true, note: 'Mẫu ảnh 2' },
+      { sourceType: 'SP', time: '17:27:59', profile: '211X330MLX202', mode: 'SP', type: 'Height', value: 115.163, max: null, min: null, isRedFlag: false, note: 'Mẫu ảnh 2' },
+      { sourceType: 'SP', time: '17:27:51', profile: '211X330MLX202', mode: 'SP', type: 'Dome', value: 10.349, max: null, min: null, isRedFlag: true, note: 'Mẫu ảnh 2' },
+      { sourceType: 'SP', time: '17:27:51', profile: '211X330MLX202', mode: 'SP', type: 'Height', value: 115.240, max: null, min: null, isRedFlag: false, note: 'Mẫu ảnh 2' },
+      { sourceType: 'SP', time: '17:27:44', profile: '211X330MLX202', mode: 'SP', type: 'Dome', value: 10.352, max: null, min: null, isRedFlag: true, note: 'Mẫu ảnh 2' },
+      { sourceType: 'SP', time: '17:27:44', profile: '211X330MLX202', mode: 'SP', type: 'Height', value: 115.197, max: null, min: null, isRedFlag: false, note: 'Mẫu ảnh 2' },
+      // Image 3: SP (211X330MLX202)
+      { sourceType: 'SP', time: '15:39:03', profile: '211X330MLX202', mode: 'SP', type: 'Dome', value: 10.219, max: null, min: null, isRedFlag: true, note: 'Mẫu ảnh 3 (lóa nhẹ)' },
+      { sourceType: 'SP', time: '15:39:03', profile: '211X330MLX202', mode: 'SP', type: 'Height', value: 115.220, max: null, min: null, isRedFlag: false, note: 'Mẫu ảnh 3' },
+      { sourceType: 'SP', time: '15:38:56', profile: '211X330MLX202', mode: 'SP', type: 'Dome', value: 10.397, max: null, min: null, isRedFlag: true, note: 'Mẫu ảnh 3' },
+      { sourceType: 'SP', time: '15:38:56', profile: '211X330MLX202', mode: 'SP', type: 'Height', value: 115.133, max: null, min: null, isRedFlag: false, note: 'Mẫu ảnh 3' },
+      { sourceType: 'SP', time: '15:38:49', profile: '211X330MLX202', mode: 'SP', type: 'Dome', value: 10.268, max: null, min: null, isRedFlag: true, note: 'Mẫu ảnh 3' },
+      { sourceType: 'SP', time: '15:38:49', profile: '211X330MLX202', mode: 'SP', type: 'Height', value: 115.182, max: null, min: null, isRedFlag: false, note: 'Mẫu ảnh 3' },
+      { sourceType: 'SP', time: '15:38:42', profile: '211X330MLX202', mode: 'SP', type: 'Dome', value: 10.201, max: null, min: null, isRedFlag: true, note: 'Mẫu ảnh 3' },
+      { sourceType: 'SP', time: '15:38:42', profile: '211X330MLX202', mode: 'SP', type: 'Height', value: 115.280, max: null, min: null, isRedFlag: false, note: 'Mẫu ảnh 3' },
+      { sourceType: 'SP', time: '15:38:35', profile: '211X330MLX202', mode: 'SP', type: 'Dome', value: 10.260, max: null, min: null, isRedFlag: true, note: 'Mẫu ảnh 3' },
+      { sourceType: 'SP', time: '15:38:35', profile: '211X330MLX202', mode: 'SP', type: 'Height', value: 115.176, max: null, min: null, isRedFlag: false, note: 'Mẫu ảnh 3' },
+      { sourceType: 'SP', time: '15:38:29', profile: '211X330MLX202', mode: 'SP', type: 'Dome', value: 10.325, max: null, min: null, isRedFlag: true, note: 'Mẫu ảnh 3' },
+      { sourceType: 'SP', time: '15:38:29', profile: '211X330MLX202', mode: 'SP', type: 'Height', value: 115.228, max: null, min: null, isRedFlag: false, note: 'Mẫu ảnh 3' },
+      { sourceType: 'SP', time: '15:38:22', profile: '211X330MLX202', mode: 'SP', type: 'Dome', value: 10.272, max: null, min: null, isRedFlag: true, note: 'Mẫu ảnh 3' },
+      { sourceType: 'SP', time: '15:38:22', profile: '211X330MLX202', mode: 'SP', type: 'Height', value: 115.271, max: null, min: null, isRedFlag: false, note: 'Mẫu ảnh 3' },
+      { sourceType: 'SP', time: '15:38:15', profile: '211X330MLX202', mode: 'SP', type: 'Dome', value: 10.354, max: null, min: null, isRedFlag: true, note: 'Mẫu ảnh 3' },
+      { sourceType: 'SP', time: '15:38:15', profile: '211X330MLX202', mode: 'SP', type: 'Height', value: 115.268, max: null, min: null, isRedFlag: false, note: 'Mẫu ảnh 3' },
+      { sourceType: 'SP', time: '15:38:08', profile: '211X330MLX202', mode: 'SP', type: 'Dome', value: 10.227, max: null, min: null, isRedFlag: true, note: 'Mẫu ảnh 3' },
+      { sourceType: 'SP', time: '15:38:08', profile: '211X330MLX202', mode: 'SP', type: 'Height', value: 115.143, max: null, min: null, isRedFlag: false, note: 'Mẫu ảnh 3' },
+      // Image 4: PT012E V-2C (211, PRESSURE kPa)
+      { sourceType: 'PT012E', seqId: '2076', time: '23:49:07', profile: '211', mode: 'PRESSURE', type: 'PRESSURE', value: 672.9, max: null, min: null, isRedFlag: false, note: 'Mẫu ảnh 4' },
+      { sourceType: 'PT012E', seqId: '2075', time: '23:48:37', profile: '211', mode: 'PRESSURE', type: 'PRESSURE', value: 649.9, max: null, min: null, isRedFlag: false, note: 'Mẫu ảnh 4' },
+      { sourceType: 'PT012E', seqId: '2074', time: '23:48:08', profile: '211', mode: 'PRESSURE', type: 'PRESSURE', value: 657.3, max: null, min: null, isRedFlag: false, note: 'Mẫu ảnh 4' },
+      { sourceType: 'PT012E', seqId: '2073', time: '23:47:37', profile: '211', mode: 'PRESSURE', type: 'PRESSURE', value: 662.0, max: null, min: null, isRedFlag: false, note: 'Mẫu ảnh 4' },
+      { sourceType: 'PT012E', seqId: '2072', time: '23:47:06', profile: '211', mode: 'PRESSURE', type: 'PRESSURE', value: 664.9, max: null, min: null, isRedFlag: false, note: 'Mẫu ảnh 4' },
+      { sourceType: 'PT012E', seqId: '2071', time: '23:46:33', profile: '211', mode: 'PRESSURE', type: 'PRESSURE', value: 680.8, max: null, min: null, isRedFlag: false, note: 'Mẫu ảnh 4' },
+      { sourceType: 'PT012E', seqId: '2070', time: '23:45:59', profile: '211', mode: 'PRESSURE', type: 'PRESSURE', value: 675.7, max: null, min: null, isRedFlag: false, note: 'Mẫu ảnh 4' },
+      { sourceType: 'PT012E', seqId: '2069', time: '23:45:25', profile: '211', mode: 'PRESSURE', type: 'PRESSURE', value: 675.4, max: null, min: null, isRedFlag: false, note: 'Mẫu ảnh 4' },
+      { sourceType: 'PT012E', seqId: '2068', time: '23:44:48', profile: '211', mode: 'PRESSURE', type: 'PRESSURE', value: 666.6, max: null, min: null, isRedFlag: false, note: 'Mẫu ảnh 4' },
+      { sourceType: 'PT012E', seqId: '2067', time: '23:44:15', profile: '211', mode: 'PRESSURE', type: 'PRESSURE', value: 670.7, max: null, min: null, isRedFlag: false, note: 'Mẫu ảnh 4' },
+      { sourceType: 'PT012E', seqId: '2066', time: '23:43:31', profile: '211', mode: 'PRESSURE', type: 'PRESSURE', value: 671.0, max: null, min: null, isRedFlag: false, note: 'Mẫu ảnh 4' },
+      { sourceType: 'PT012E', seqId: '2065', time: '23:42:53', profile: '211', mode: 'PRESSURE', type: 'PRESSURE', value: 677.6, max: null, min: null, isRedFlag: false, note: 'Mẫu ảnh 4' }
+    ];
+
+    const state = {
+      activeView: 'capture',
+      reviewFilter: 'all',
+      statsMode: 'ALL',
+      searchQuery: '',
+      authMode: 'proxy',
+      proxyUrl: '',
+      passcode: '',
+      apiKey: '',
+      modelName: 'gemini-3.5-flash-lite',
+      images: [],      // { id, name, dataUrl, status: 'pending'|'processing'|'done'|'error', errorMsg, detectedType, rowCount }
+      records: [],     // normalized record objects
+      undoStack: [],   // row-level delta ops: [{ label, ops: [{ type: 'delete'|'upsert', id, prev }] }]
+      ocrBusy: false,
+      confirmCallback: null
+    };
+
+    let dbInstance = null;
+
+    // --- UTILITIES ---
+    function uid(prefix = 'r') {
+      return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function parseNum(raw) {
+      if (raw === null || raw === undefined) return null;
+      const cleaned = String(raw).trim().replace(/\s+/g, '').replace(/,/g, '');
+      if (cleaned === '') return null;
+      const n = Number(cleaned);
+      return Number.isFinite(n) ? n : null;
+    }
+
+    function fmtNum(val, decimals = 3) {
+      if (val === null || val === undefined || !Number.isFinite(val)) return '—';
+      return val.toFixed(decimals);
+    }
+
+    function normalizeRecord(raw) {
+      const sourceType = String(raw.sourceType || raw.mode || 'SP').toUpperCase();
+      const mappedSource = sourceType.includes('PT') || sourceType === 'PRESSURE' ? 'PT012E' : (sourceType === 'TIR' ? 'TIR' : 'SP');
+      const mode = mappedSource === 'PT012E' ? 'PRESSURE' : mappedSource;
+      return {
+        id: raw.id || uid('rec'),
+        sourceType: mappedSource,
+        sourceImageId: raw.sourceImageId || null,
+        seqId: String(raw.seqId || '').trim(),
+        time: String(raw.time || '').trim(),
+        profile: String(raw.profile || '').trim().toUpperCase(),
+        mode: mode,
+        type: String(raw.type || (mappedSource === 'PT012E' ? 'PRESSURE' : 'Dome')).trim(),
+        value: mappedSource === 'TIR' ? null : parseNum(raw.value),
+        max: mappedSource === 'TIR' ? parseNum(raw.max) : null,
+        min: mappedSource === 'TIR' ? parseNum(raw.min) : null,
+        isRedFlag: Boolean(raw.isRedFlag),
+        excluded: Boolean(raw.excluded),
+        suspect: Boolean(raw.suspect),
+        suspectReason: String(raw.suspectReason || '').trim(),
+        isDuplicate: false,
+        duplicateReason: '',
+        note: String(raw.note || '').trim()
+      };
+    }
+
+    function safeLsGet(key, fallback = '') {
+      try {
+        return localStorage.getItem(key) ?? fallback;
+      } catch (err) {
+        return fallback;
+      }
+    }
+
+    function safeLsSet(key, value) {
+      try {
+        localStorage.setItem(key, value);
+      } catch (err) {
+        // Ignore storage errors in restricted contexts
+      }
+    }
+
+    function safeLsRemove(key) {
+      try {
+        localStorage.removeItem(key);
+      } catch (err) {
+        // Ignore
+      }
+    }
+
+    // --- INDEXEDDB PERSISTENCE (WITH SAFE FALLBACK) ---
+    function openDb() {
+      return new Promise((resolve) => {
+        if (typeof indexedDB === 'undefined') return resolve(null);
+        try {
+          const req = indexedDB.open(DB_NAME, DB_VERSION);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(STORE_RECORDS)) {
+              db.createObjectStore(STORE_RECORDS, { keyPath: 'id' });
+            }
+          };
+          req.onsuccess = (e) => {
+            dbInstance = e.target.result;
+            resolve(dbInstance);
+          };
+          req.onerror = () => resolve(null);
+        } catch (err) {
+          resolve(null);
+        }
+      });
+    }
+
+    async function loadRecordsFromDb() {
+      const db = dbInstance || await openDb();
+      if (!db) return [];
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(STORE_RECORDS, 'readonly');
+          const store = tx.objectStore(STORE_RECORDS);
+          const req = store.getAll();
+          req.onsuccess = () => resolve((req.result || []).map(normalizeRecord));
+          req.onerror = () => resolve([]);
+        } catch (err) {
+          resolve([]);
+        }
+      });
+    }
+
+    async function syncRecordsToDb() {
+      const db = dbInstance || await openDb();
+      if (!db) return;
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(STORE_RECORDS, 'readwrite');
+          const store = tx.objectStore(STORE_RECORDS);
+          store.clear();
+          state.records.forEach((rec) => {
+            store.put({
+              id: rec.id,
+              sourceType: rec.sourceType,
+              sourceImageId: rec.sourceImageId,
+              seqId: rec.seqId,
+              time: rec.time,
+              profile: rec.profile,
+              mode: rec.mode,
+              type: rec.type,
+              value: rec.value,
+              max: rec.max,
+              min: rec.min,
+              isRedFlag: rec.isRedFlag,
+              excluded: rec.excluded,
+              suspect: rec.suspect,
+              suspectReason: rec.suspectReason,
+              note: rec.note
+            });
+          });
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        } catch (err) {
+          resolve();
+        }
+      });
+    }
+
+    // --- UNDO (ROW-LEVEL DELTA) ---
+    function pushUndoDelta(label, ops) {
+      if (!ops || !ops.length) return;
+      state.undoStack.push({ label, ops });
+      if (state.undoStack.length > MAX_UNDO) {
+        state.undoStack.shift();
+      }
+      updateUndoButton();
+    }
+
+    function applyUndo() {
+      const entry = state.undoStack.pop();
+      if (!entry) return;
+      entry.ops.forEach((op) => {
+        if (op.type === 'delete') {
+          state.records = state.records.filter((r) => r.id !== op.id);
+        } else if (op.type === 'upsert' && op.prev) {
+          const idx = state.records.findIndex((r) => r.id === op.id);
+          if (idx >= 0) {
+            state.records[idx] = { ...op.prev };
+          } else {
+            state.records.push({ ...op.prev });
+          }
+        }
+      });
+      recomputeFlags();
+      syncRecordsToDb();
+      renderAll();
+      updateUndoButton();
+      showToast(`Đã hoàn tác: ${entry.label}`, 'ok');
+    }
+
+    function updateUndoButton() {
+      const btn = document.getElementById('btnUndo');
+      if (btn) {
+        btn.disabled = state.undoStack.length === 0;
+      }
+    }
+
+    // --- DUPLICATE & OUTLIER DETECTION ---
+    function getDuplicateKey(rec) {
+      const profile = (rec.profile || '').trim().toUpperCase();
+      const type = (rec.type || '').trim().toUpperCase();
+      const time = (rec.time || '').trim();
+      const seqId = (rec.seqId || '').trim();
+      if (rec.sourceType === 'PT012E') {
+        if (seqId) return `PT012E|ID:${seqId}|${profile}`;
+        if (time) return `PT012E|T:${time}|${profile}|${rec.value}`;
+        return '';
+      }
+      if (!time) return '';
+      return `${rec.sourceType}|${time}|${profile}|${type}`;
+    }
+
+    function computeMedian(nums) {
+      if (!nums.length) return 0;
+      const sorted = [...nums].sort((a, b) => a - b);
+      const mid = Math.floor(sorted.length / 2);
+      return sorted.length % 2 !== 0 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+    }
+
+    function recomputeFlags() {
+      const seenKeys = new Map();
+      const groupValues = new Map();
+
+      state.records.forEach((rec) => {
+        rec.isDuplicate = false;
+        rec.duplicateReason = '';
+        const reasons = [];
+
+        if (rec.isRedFlag) reasons.push('Ô đỏ');
+        if (rec.sourceType === 'TIR') {
+          if (rec.max === null && rec.min === null) reasons.push('Thiếu Max & Min');
+          else if (rec.min === null) reasons.push('Thiếu Min');
+          else if (rec.max === null) reasons.push('Thiếu Max');
+          else if (rec.max < rec.min) reasons.push('Max < Min');
+        } else if (rec.value === null) {
+          reasons.push('Thiếu giá trị');
+        }
+
+        const dupKey = getDuplicateKey(rec);
+        if (dupKey) {
+          if (seenKeys.has(dupKey)) {
+            rec.isDuplicate = true;
+            rec.duplicateReason = 'Trùng thời gian/ID';
+            reasons.push('Trùng lặp');
+          } else {
+            seenKeys.set(dupKey, rec.id);
+          }
+        }
+
+        rec.suspect = reasons.length > 0;
+        rec.suspectReason = reasons.join(' · ');
+
+        // Gather numeric sample for outlier detection
+        const primaryVal = rec.sourceType === 'TIR' ? (rec.max !== null ? rec.max : rec.min) : rec.value;
+        if (primaryVal !== null && !rec.excluded) {
+          const gk = `${rec.profile}|${rec.mode}|${rec.type.toUpperCase()}`;
+          if (!groupValues.has(gk)) groupValues.set(gk, []);
+          groupValues.get(gk).push({ rec, val: primaryVal });
+        }
+      });
+
+      // Robust MAD-based outlier check
+      groupValues.forEach((entries) => {
+        if (entries.length < 4) return;
+        const vals = entries.map((e) => e.val);
+        const med = computeMedian(vals);
+        const absDevs = vals.map((v) => Math.abs(v - med));
+        const mad = computeMedian(absDevs);
+        const threshold = Math.max(mad * 1.4826 * 3.5, Math.abs(med) * 0.05);
+        if (threshold <= 0) return;
+
+        entries.forEach(({ rec, val }) => {
+          if (Math.abs(val - med) > threshold) {
+            rec.suspect = true;
+            const prev = rec.suspectReason ? `${rec.suspectReason} · ` : '';
+            if (!rec.suspectReason.includes('Lệch bất thường')) {
+              rec.suspectReason = `${prev}Lệch bất thường`;
+            }
+          }
+        });
+      });
+    }
+
+    // --- STATISTICS ENGINE ---
+    function calcArrayStats(values) {
+      const nums = values.filter((v) => v !== null && v !== undefined && Number.isFinite(v));
+      const n = nums.length;
+      if (n === 0) {
+        return { n: 0, min: null, max: null, range: null, mean: null, std: null };
+      }
+      let min = nums[0];
+      let max = nums[0];
+      let sum = 0;
+      for (let i = 0; i < n; i++) {
+        const v = nums[i];
+        if (v < min) min = v;
+        if (v > max) max = v;
+        sum += v;
+      }
+      const mean = sum / n;
+      const range = max - min;
+      let std = 0;
+      if (n > 1) {
+        let sq = 0;
+        for (let i = 0; i < n; i++) {
+          const d = nums[i] - mean;
+          sq += d * d;
+        }
+        std = Math.sqrt(sq / (n - 1));
+      }
+      return { n, min, max, range, mean, std };
+    }
+
+    function computeGroupedStats(filterMode = 'ALL') {
+      const groups = new Map();
+      state.records.forEach((rec) => {
+        if (rec.excluded) return;
+        if (filterMode !== 'ALL' && rec.sourceType !== filterMode) return;
+        const key = `${rec.profile || 'UNKNOWN'}__${rec.mode}__${(rec.type || 'UNKNOWN').toUpperCase()}`;
+        if (!groups.has(key)) {
+          groups.set(key, {
+            key,
+            profile: rec.profile || 'UNKNOWN',
+            sourceType: rec.sourceType,
+            mode: rec.mode,
+            type: rec.type || 'UNKNOWN',
+            unit: rec.sourceType === 'PT012E' ? 'kPa' : 'mm',
+            decimals: rec.sourceType === 'PT012E' ? 1 : 3,
+            rows: []
+          });
+        }
+        groups.get(key).rows.push(rec);
+      });
+
+      const result = [];
+      groups.forEach((g) => {
+        const redCount = g.rows.filter((r) => r.isRedFlag).length;
+        const dupCount = g.rows.filter((r) => r.isDuplicate).length;
+        if (g.sourceType === 'TIR') {
+          const maxArr = g.rows.map((r) => r.max).filter((v) => v !== null);
+          const minArr = g.rows.map((r) => r.min).filter((v) => v !== null);
+          const diffArr = g.rows
+            .filter((r) => r.max !== null && r.min !== null)
+            .map((r) => r.max - r.min);
+          const maxStats = calcArrayStats(maxArr);
+          const minStats = calcArrayStats(minArr);
+          const diffStats = calcArrayStats(diffArr);
+          const allVals = [...maxArr, ...minArr];
+          const overall = calcArrayStats(allVals);
+          result.push({
+            ...g,
+            n: g.rows.length,
+            redCount,
+            dupCount,
+            overall,
+            maxStats,
+            minStats,
+            diffStats
+          });
+        } else {
+          const vals = g.rows.map((r) => r.value).filter((v) => v !== null);
+          const overall = calcArrayStats(vals);
+          result.push({
+            ...g,
+            n: overall.n,
+            redCount,
+            dupCount,
+            overall,
+            maxStats: null,
+            minStats: null,
+            diffStats: null
+          });
+        }
+      });
+
+      result.sort((a, b) => {
+        if (a.sourceType !== b.sourceType) return a.sourceType.localeCompare(b.sourceType);
+        if (a.profile !== b.profile) return a.profile.localeCompare(b.profile);
+        return a.type.localeCompare(b.type);
+      });
+      return result;
+    }
+
+    // --- TOAST & MODAL HELPERS ---
+    function showToast(message, type = 'info', duration = 3200) {
+      const wrap = document.getElementById('toastContainer');
+      if (!wrap) return;
+      const colors = {
+        info: 'bg-slate-900 text-white',
+        ok: 'bg-emerald-700 text-white',
+        warn: 'bg-amber-600 text-white',
+        error: 'bg-red-700 text-white'
+      };
+      const el = document.createElement('div');
+      el.className = `toast-item rounded-xl px-3.5 py-2.5 text-sm font-medium flex items-center justify-between gap-2 ${colors[type] || colors.info}`;
+      el.innerHTML = `<span class="leading-snug">${escapeHtml(message)}</span>`;
+      wrap.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.2s ease';
+        setTimeout(() => el.remove(), 220);
+      }, duration);
+    }
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('open');
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove('open');
+    }
+
+    function askConfirm(title, message, onOk) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      state.confirmCallback = onOk;
+      openModal('modalConfirm');
+    }
+
+    // --- NAVIGATION ---
+    function switchView(viewName) {
+      state.activeView = viewName;
+      document.querySelectorAll('.app-view').forEach((sec) => {
+        sec.classList.toggle('active', sec.id === `view-${viewName}`);
+      });
+      document.querySelectorAll('.nav-tab').forEach((btn) => {
+        const isActive = btn.dataset.view === viewName;
+        const isDesktop = btn.closest('.desktop-tabs') !== null;
+        if (isDesktop) {
+          btn.className = `nav-tab touch-btn px-3 py-1.5 min-h-[36px] rounded-lg text-sm font-semibold transition ${
+            isActive ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+          }`;
+        } else {
+          btn.className = `nav-tab relative flex flex-col items-center justify-center py-2 min-h-[58px] text-[11px] font-semibold gap-1 transition ${
+            isActive ? 'text-blue-700' : 'text-slate-500'
+          }`;
+        }
+      });
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      renderAll();
+    }
+
+    // --- IMAGE COMPRESSION & GEMINI VISION OCR ---
+    function fileToCompressedDataUrl(file, maxDim = 1600, quality = 0.85) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Không đọc được file ảnh'));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('File ảnh không hợp lệ'));
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > maxDim || height > maxDim) {
+              if (width >= height) {
+                height = Math.round((height * maxDim) / width);
+                width = maxDim;
+              } else {
+                width = Math.round((width * maxDim) / height);
+                height = maxDim;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function extractBase64Parts(dataUrl) {
+      const idx = dataUrl.indexOf(',');
+      const meta = dataUrl.slice(0, idx);
+      const mimeMatch = meta.match(/data:([^;]+);base64/);
+      return {
+        mimeType: mimeMatch ? mimeMatch[1] : 'image/jpeg',
+        base64: dataUrl.slice(idx + 1)
+      };
+    }
+
+    function isAiConfigured() {
+      if (state.authMode === 'proxy') {
+        return /^https:\/\//i.test(state.proxyUrl.trim());
+      }
+      return state.apiKey.trim().length > 0;
+    }
+
+    function syncSettingsModeUI(mode) {
+      const isProxy = mode === 'proxy';
+      document.getElementById('settingsProxyWrap').classList.toggle('hidden', !isProxy);
+      document.getElementById('settingsDirectWrap').classList.toggle('hidden', isProxy);
+      document.getElementById('btnModeProxy').className = `touch-btn min-h-[38px] rounded-lg text-xs font-semibold transition ${
+        isProxy ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600'
+      }`;
+      document.getElementById('btnModeDirect').className = `touch-btn min-h-[38px] rounded-lg text-xs font-semibold transition ${
+        !isProxy ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600'
+      }`;
+      document.getElementById('btnModeProxy').dataset.active = isProxy ? '1' : '0';
+      document.getElementById('btnModeDirect').dataset.active = !isProxy ? '1' : '0';
+    }
+
+    async function callGeminiVision(dataUrl) {
+      const model = state.modelName || 'gemini-3.5-flash-lite';
+      const { mimeType, base64 } = extractBase64Parts(dataUrl);
+
+      const prompt = [
+        'Bạn là hệ thống OCR chuyên đọc màn hình máy đo công nghiệp Versatile Technology.',
+        'Hãy nhận diện chính xác định dạng bảng trong ảnh (1 trong 3 loại):',
+        '1) "SP": Back End Gauge chế độ SP. Cột: TIME, PROFILE, MODE=SP, TYPE (Dome, Height, Flange...), và 1 cột giá trị số. Lưu ý dòng Height nằm dưới dòng Dome thường để trống TIME/PROFILE -> hãy kế thừa TIME và PROFILE của dòng Dome ngay trên nó. Nếu ô giá trị có nền màu đỏ thì đặt isRedFlag: true.',
+        '2) "TIR": Back End Gauge chế độ TIR. Cột: TIME, PROFILE, MODE=TIR, TYPE (Dome, Height, Flange...), Max, Min. Nếu Min hoặc Max trống thì trả null. Dòng kế tiếp trống TIME/PROFILE thì kế thừa từ dòng ngay trên.',
+        '3) "PT012E": Máy đo áp suất PT012E V-2C. Bảng dưới biểu đồ gồm: ID (seqId), TIME, PROFILE, PRESSURE (đơn vị kPa), GROWTH. Trả mỗi dòng với type="PRESSURE", value=<số PRESSURE>.',
+        'Chỉ trả về JSON hợp lệ theo cấu trúc:',
+        '{ "sourceType": "SP"|"TIR"|"PT012E", "rows": [ { "seqId": "", "time": "", "profile": "", "type": "", "value": null, "max": null, "min": null, "isRedFlag": false, "suspect": false, "suspectReason": "" } ] }',
+        'Nếu số nào bị lóa, mờ hoặc khó đọc chắc chắn thì đặt suspect: true và ghi ngắn lý do trong suspectReason. Tuyệt đối không bịa số.'
+      ].join('\n');
+
+      if (state.authMode === 'proxy') {
+        const proxyUrl = state.proxyUrl.trim();
+        if (!/^https:\/\//i.test(proxyUrl)) {
+          throw new Error('URL Apps Script phải bắt đầu bằng https://');
+        }
+        // Use text/plain to prevent CORS preflight OPTIONS failure on Google Apps Script Web App
+        const res = await fetch(proxyUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            passcode: state.passcode.trim(),
+            model,
+            mimeType,
+            base64,
+            prompt
+          })
+        });
+        const rawText = await res.text();
+        if (!res.ok) {
+          throw new Error(`Lỗi Proxy (${res.status}): ${rawText.slice(0, 140) || 'Không kết nối được Apps Script'}`);
+        }
+        if (rawText.trim().startsWith('<')) {
+          throw new Error('Apps Script trả về trang HTML thay vì JSON. Hãy kiểm tra: (1) dùng đúng URL đuôi /exec, (2) Deploy với quyền "Bất kỳ ai (Anyone)".');
+        }
+        let json;
+        try {
+          json = JSON.parse(rawText);
+        } catch (parseErr) {
+          throw new Error(`Phản hồi Proxy không phải JSON: ${rawText.slice(0, 120)}`);
+        }
+        if (!json.ok) {
+          throw new Error(json.error || 'Proxy trả về lỗi khi gọi Gemini API');
+        }
+        const parsed = typeof json.data === 'string' ? JSON.parse(json.data) : json.data;
+        if (!parsed || !Array.isArray(parsed.rows)) {
+          throw new Error('Dữ liệu từ Proxy không đúng định dạng JSON rows[]');
+        }
+        return parsed;
+      }
+
+      const apiKey = state.apiKey.trim();
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const body = {
+        contents: [
+          {
+            parts: [
+              { text: prompt },
+              { inline_data: { mime_type: mimeType, data: base64 } }
+            ]
+          }
+        ],
+        generationConfig: {
+          temperature: 0,
+          responseMimeType: 'application/json'
+        }
+      };
+
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+
+      if (!res.ok) {
+        const errText = await res.text().catch(() => '');
+        throw new Error(`Lỗi API (${res.status}): ${errText.slice(0, 140) || 'Không thể kết nối'}`);
+      }
+
+      const data = await res.json();
+      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      if (!text) {
+        throw new Error('AI không trả về dữ liệu văn bản');
+      }
+
+      const cleaned = text.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
+      const parsed = JSON.parse(cleaned);
+      if (!parsed || !Array.isArray(parsed.rows)) {
+        throw new Error('Định dạng JSON trả về không hợp lệ');
+      }
+      return parsed;
+    }
+
+    async function handleRunOcrAll() {
+      if (state.ocrBusy) return;
+      if (!isAiConfigured()) {
+        showToast('Hãy dán URL Apps Script Proxy (hoặc API Key) trong Cài đặt trước khi đọc ảnh.', 'warn');
+        openModal('modalSettings');
+        return;
+      }
+      const pending = state.images.filter((im) => im.status === 'pending' || im.status === 'error');
+      if (!pending.length) {
+        showToast('Không có ảnh mới nào đang chờ đọc.', 'info');
+        return;
+      }
+
+      state.ocrBusy = true;
+      const wrap = document.getElementById('ocrProgressWrap');
+      const bar = document.getElementById('ocrProgressBar');
+      const label = document.getElementById('ocrProgressLabel');
+      const pct = document.getElementById('ocrProgressPct');
+      const btn = document.getElementById('btnRunOcrAll');
+      wrap.classList.remove('hidden');
+      btn.disabled = true;
+
+      const errBanner = document.getElementById('ocrErrorBanner');
+      errBanner.classList.add('hidden');
+      errBanner.textContent = '';
+
+      let totalAdded = 0;
+      let firstError = '';
+      const addedOps = [];
+
+      for (let i = 0; i < pending.length; i++) {
+        const imgObj = pending[i];
+        imgObj.status = 'processing';
+        imgObj.errorMsg = '';
+        renderImageQueue();
+
+        const p = Math.round((i / pending.length) * 100);
+        bar.style.width = `${p}%`;
+        pct.textContent = `${p}%`;
+        label.textContent = `Đang đọc ảnh ${i + 1}/${pending.length}: ${imgObj.name}`;
+
+        try {
+          const parsed = await callGeminiVision(imgObj.dataUrl);
+          const sType = String(parsed.sourceType || 'SP').toUpperCase();
+          const newRows = parsed.rows.map((r) => normalizeRecord({
+            ...r,
+            sourceType: sType,
+            sourceImageId: imgObj.id,
+            note: r.suspectReason ? `AI (${imgObj.name}): ${r.suspectReason}` : `AI: ${imgObj.name}`
+          }));
+
+          newRows.forEach((nr) => {
+            state.records.push(nr);
+            addedOps.push({ type: 'delete', id: nr.id });
+          });
+
+          imgObj.status = 'done';
+          imgObj.detectedType = sType;
+          imgObj.rowCount = newRows.length;
+          totalAdded += newRows.length;
+        } catch (err) {
+          const msg = err?.message || 'Lỗi đọc ảnh không xác định';
+          imgObj.status = 'error';
+          imgObj.errorMsg = msg;
+          if (!firstError) firstError = msg;
+        }
+        renderImageQueue();
+      }
+
+      bar.style.width = '100%';
+      pct.textContent = '100%';
+      label.textContent = `Hoàn tất! Đã thêm ${totalAdded} dòng từ ${pending.length} ảnh.`;
+      btn.disabled = false;
+      state.ocrBusy = false;
+
+      if (addedOps.length > 0) {
+        pushUndoDelta(`Đọc ${addedOps.length} dòng từ ảnh`, addedOps);
+      }
+      recomputeFlags();
+      await syncRecordsToDb();
+      renderAll();
+
+      if (totalAdded > 0) {
+        showToast(`Đã trích xuất ${totalAdded} dòng! Chuyển sang tab Kiểm tra để soát lại.`, 'ok', 4200);
+        switchView('review');
+      } else {
+        const displayMsg = firstError || 'AI trả về 0 dòng dữ liệu từ ảnh.';
+        errBanner.textContent = `Chi tiết lỗi: ${displayMsg}`;
+        errBanner.classList.remove('hidden');
+        showToast(displayMsg, 'error', 5500);
+      }
+    }
+
+    // --- EXCEL / CSV EXPORT ---
+    function buildSummaryRowsForExport() {
+      const groups = computeGroupedStats('ALL');
+      return groups.map((g) => {
+        if (g.sourceType === 'TIR') {
+          return {
+            'PROFILE': g.profile,
+            'MODE': g.mode,
+            'TYPE': g.type,
+            'Đơn vị': g.unit,
+            'Số mẫu (n)': g.n,
+            'Min (cả 2 cột)': g.overall.min !== null ? Number(g.overall.min.toFixed(g.decimals)) : '',
+            'Max (cả 2 cột)': g.overall.max !== null ? Number(g.overall.max.toFixed(g.decimals)) : '',
+            'Range (Max-Min)': g.overall.range !== null ? Number(g.overall.range.toFixed(g.decimals)) : '',
+            'Trung bình': g.overall.mean !== null ? Number(g.overall.mean.toFixed(g.decimals)) : '',
+            'StdDev': g.overall.std !== null ? Number(g.overall.std.toFixed(g.decimals)) : '',
+            'TB cột Max': g.maxStats?.mean !== null ? Number(g.maxStats.mean.toFixed(g.decimals)) : '',
+            'TB cột Min': g.minStats?.mean !== null ? Number(g.minStats.mean.toFixed(g.decimals)) : '',
+            'TB chênh lệch TIR': g.diffStats?.mean !== null ? Number(g.diffStats.mean.toFixed(g.decimals)) : '',
+            'Số ô đỏ (NG)': g.redCount
+          };
+        }
+        return {
+          'PROFILE': g.profile,
+          'MODE': g.mode,
+          'TYPE': g.type,
+          'Đơn vị': g.unit,
+          'Số mẫu (n)': g.n,
+          'Min (cả 2 cột)': g.overall.min !== null ? Number(g.overall.min.toFixed(g.decimals)) : '',
+          'Max (cả 2 cột)': g.overall.max !== null ? Number(g.overall.max.toFixed(g.decimals)) : '',
+          'Range (Max-Min)': g.overall.range !== null ? Number(g.overall.range.toFixed(g.decimals)) : '',
+          'Trung bình': g.overall.mean !== null ? Number(g.overall.mean.toFixed(g.decimals)) : '',
+          'StdDev': g.overall.std !== null ? Number(g.overall.std.toFixed(g.decimals)) : '',
+          'TB cột Max': '',
+          'TB cột Min': '',
+          'TB chênh lệch TIR': '',
+          'Số ô đỏ (NG)': g.redCount
+        };
+      });
+    }
+
+    function buildRawRowsForExport() {
+      return state.records.map((r) => ({
+        'Chế độ': r.sourceType,
+        'ID PT012E': r.seqId,
+        'TIME': r.time,
+        'PROFILE': r.profile,
+        'MODE': r.mode,
+        'TYPE': r.type,
+        'Giá trị': r.value !== null ? r.value : '',
+        'Max (TIR)': r.max !== null ? r.max : '',
+        'Min (TIR)': r.min !== null ? r.min : '',
+        'Chênh lệch TIR': (r.sourceType === 'TIR' && r.max !== null && r.min !== null) ? Number((r.max - r.min).toFixed(3)) : '',
+        'Ô đỏ (NG)': r.isRedFlag ? 'CO' : '',
+        'Trùng lặp': r.isDuplicate ? 'CO' : '',
+        'Loại khỏi tính': r.excluded ? 'CO' : '',
+        'Cảnh báo': r.suspectReason,
+        'Ghi chú': r.note
+      }));
+    }
+
+    function makeTimestampName(ext) {
+      const d = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      return `versatile_gauge_${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}.${ext}`;
+    }
+
+    function exportExcel() {
+      if (!state.records.length) {
+        showToast('Chưa có dữ liệu để xuất file Excel.', 'warn');
+        return;
+      }
+      const summaryRows = buildSummaryRowsForExport();
+      const rawRows = buildRawRowsForExport();
+
+      if (typeof XLSX !== 'undefined') {
+        try {
+          const wb = XLSX.utils.book_new();
+          const wsSummary = XLSX.utils.json_to_sheet(summaryRows);
+          const wsRaw = XLSX.utils.json_to_sheet(rawRows);
+          wsSummary['!cols'] = [
+            { wch: 18 }, { wch: 10 }, { wch: 12 }, { wch: 8 }, { wch: 11 },
+            { wch: 14 }, { wch: 14 }, { wch: 15 }, { wch: 13 }, { wch: 11 },
+            { wch: 13 }, { wch: 13 }, { wch: 17 }, { wch: 12 }
+          ];
+          wsRaw['!cols'] = [
+            { wch: 10 }, { wch: 10 }, { wch: 11 }, { wch: 18 }, { wch: 10 },
+            { wch: 12 }, { wch: 11 }, { wch: 11 }, { wch: 11 }, { wch: 14 },
+            { wch: 10 }, { wch: 10 }, { wch: 13 }, { wch: 24 }, { wch: 24 }
+          ];
+          XLSX.utils.book_append_sheet(wb, wsSummary, 'Tong_Hop');
+          XLSX.utils.book_append_sheet(wb, wsRaw, 'Du_Lieu_Tho');
+          XLSX.writeFile(wb, makeTimestampName('xlsx'));
+          showToast('Đã xuất file Excel (.xlsx) gồm 2 sheet: Tong_Hop & Du_Lieu_Tho!', 'ok');
+          return;
+        } catch (err) {
+          showToast('Không xuất được .xlsx, đang chuyển sang CSV...', 'warn');
+        }
+      }
+      exportCsv();
+    }
+
+    function csvEscape(v) {
+      const s = String(v ?? '');
+      if (/[",\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
+      return s;
+    }
+
+    function exportCsv() {
+      if (!state.records.length) {
+        showToast('Chưa có dữ liệu để xuất CSV.', 'warn');
+        return;
+      }
+      const rows = buildRawRowsForExport();
+      const headers = Object.keys(rows[0]);
+      const lines = [headers.map(csvEscape).join(',')];
+      rows.forEach((r) => {
+        lines.push(headers.map((h) => csvEscape(r[h])).join(','));
+      });
+      const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = makeTimestampName('csv');
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Đã tải file CSV (mở được trực tiếp bằng Excel).', 'ok');
+    }
+
+    function copyTextFallback(text) {
+      if (navigator.clipboard && window.isSecureContext) {
+        return navigator.clipboard.writeText(text).catch(() => execCopy(text));
+      }
+      return Promise.resolve(execCopy(text));
+    }
+
+    function execCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+      } finally {
+        ta.remove();
+      }
+    }
+
+    // --- RENDERING ---
+    function renderHeaderAndBadges() {
+      document.getElementById('appVersionBadge').textContent = APP_VERSION;
+      document.getElementById('settingsVersionText').textContent = APP_VERSION;
+      const activeCount = state.records.filter((r) => !r.excluded).length;
+      const suspectCount = state.records.filter((r) => r.suspect && !r.excluded).length;
+      const redOrDupCount = state.records.filter((r) => (r.isRedFlag || r.isDuplicate) && !r.excluded).length;
+
+      document.getElementById('headerSubtitle').textContent = `Versatile Technology · ${activeCount}/${state.records.length} mẫu`;
+      document.getElementById('sessionBadge').textContent = `${state.images.length} ảnh`;
+      document.getElementById('quickTotalCount').textContent = String(state.records.length);
+      document.getElementById('quickSuspectCount').textContent = String(suspectCount);
+      document.getElementById('quickRedCount').textContent = String(redOrDupCount);
+
+      const navBadge = document.getElementById('navBadgeSuspect');
+      if (suspectCount > 0) {
+        navBadge.textContent = String(suspectCount > 99 ? '99+' : suspectCount);
+        navBadge.classList.remove('hidden');
+      } else {
+        navBadge.classList.add('hidden');
+      }
+
+      const apiDot = document.getElementById('apiDot');
+      const banner = document.getElementById('apiStatusBanner');
+      if (isAiConfigured()) {
+        const modeTxt = state.authMode === 'proxy' ? 'Apps Script Proxy' : 'API Key trực tiếp';
+        apiDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+        banner.className = 'rounded-2xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 flex items-start gap-2.5 text-sm text-emerald-900';
+        banner.innerHTML = `<i data-lucide="shield-check" class="w-4 h-4 mt-0.5 shrink-0 text-emerald-600"></i><div class="flex-1 min-w-0"><span class="font-semibold">Đã kết nối AI Vision (${modeTxt} · ${escapeHtml(state.modelName)}):</span> Sẵn sàng đọc ảnh tự động. Vẫn hỗ trợ nhập tay & dán bảng khi mất mạng.</div>`;
+      } else {
+        apiDot.className = 'w-2 h-2 rounded-full bg-amber-500';
+        banner.className = 'rounded-2xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 flex items-start gap-2.5 text-sm text-amber-900';
+        banner.innerHTML = `<i data-lucide="key-round" class="w-4 h-4 mt-0.5 shrink-0 text-amber-600"></i><div class="flex-1 min-w-0"><span class="font-semibold">Chế độ kết hợp (Hybrid):</span> Chưa cấu hình Proxy URL hoặc API Key. Bạn vẫn nhập tay, dán bảng và xuất Excel bình thường. Nhấn <button type="button" id="btnBannerSettings" class="underline font-semibold text-amber-800">Cài đặt</button> để bật đọc ảnh tự động.</div>`;
+        const b = document.getElementById('btnBannerSettings');
+        if (b) b.addEventListener('click', () => openModal('modalSettings'));
+      }
+    }
+
+    function renderImageQueue() {
+      const container = document.getElementById('imageQueueList');
+      if (!state.images.length) {
+        container.innerHTML = `<div class="col-span-2 sm:col-span-4 rounded-xl border border-dashed border-slate-200 bg-slate-50 py-6 px-3 text-center text-xs text-slate-500">Chưa có ảnh nào được tải lên. Bạn có thể chọn ảnh máy đo hoặc bấm <b>Nạp mẫu 4 ảnh</b> để thử ngay tính năng thống kê & xuất Excel.</div>`;
+        return;
+      }
+
+      const statusMeta = {
+        pending: { label: 'Chờ đọc', cls: 'bg-slate-800/80 text-white' },
+        processing: { label: 'Đang đọc...', cls: 'bg-blue-700/90 text-white' },
+        done: { label: 'Xong', cls: 'bg-emerald-700/90 text-white' },
+        error: { label: 'Lỗi', cls: 'bg-red-700/90 text-white' }
+      };
+
+      container.innerHTML = state.images.map((im) => {
+        const st = statusMeta[im.status] || statusMeta.pending;
+        return `
+          <div class="rounded-xl border border-slate-200 overflow-hidden bg-slate-50 flex flex-col">
+            <div class="relative aspect-[4/3] bg-slate-200 cursor-pointer" data-action="lightbox" data-img-id="${escapeHtml(im.id)}">
+              <img src="${im.dataUrl}" alt="${escapeHtml(im.name)}" class="w-full h-full object-cover" />
+              <span class="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold ${st.cls}">${escapeHtml(st.label)}${im.status === 'done' ? ` · ${im.rowCount}` : ''}</span>
+              <button type="button" data-action="remove-img" data-img-id="${escapeHtml(im.id)}" aria-label="Xóa ảnh"
+                class="absolute top-1.5 right-1.5 w-7 h-7 rounded-full bg-slate-900/75 text-white flex items-center justify-center hover:bg-red-600">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+            <div class="px-2 py-1.5">
+              <div class="text-[11px] font-semibold text-slate-800 truncate">${escapeHtml(im.name)}</div>
+              ${im.detectedType ? `<div class="text-[10px] text-emerald-700 font-semibold">${escapeHtml(im.detectedType)}</div>` : ''}
+              ${im.errorMsg ? `<div class="text-[10px] text-red-600 line-clamp-2">${escapeHtml(im.errorMsg)}</div>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function getFilteredRecords() {
+      const q = state.searchQuery.trim().toLowerCase();
+      return state.records.filter((r) => {
+        if (state.reviewFilter === 'suspect' && !r.suspect) return false;
+        if (state.reviewFilter === 'duplicate' && !r.isDuplicate) return false;
+        if (state.reviewFilter === 'red' && !r.isRedFlag) return false;
+        if (['SP', 'TIR', 'PT012E'].includes(state.reviewFilter) && r.sourceType !== state.reviewFilter) return false;
+
+        if (!q) return true;
+        const hay = `${r.profile} ${r.type} ${r.time} ${r.seqId} ${r.mode} ${r.note} ${r.suspectReason}`.toLowerCase();
+        return hay.includes(q);
+      });
+    }
+
+    function renderReviewFilterPills() {
+      const counts = {
+        all: state.records.length,
+        suspect: state.records.filter((r) => r.suspect).length,
+        duplicate: state.records.filter((r) => r.isDuplicate).length,
+        red: state.records.filter((r) => r.isRedFlag).length,
+        SP: state.records.filter((r) => r.sourceType === 'SP').length,
+        TIR: state.records.filter((r) => r.sourceType === 'TIR').length,
+        PT012E: state.records.filter((r) => r.sourceType === 'PT012E').length
+      };
+      const labels = {
+        all: 'Tất cả',
+        suspect: 'Nghi ngờ',
+        duplicate: 'Trùng',
+        red: 'Ô đỏ',
+        SP: 'SP',
+        TIR: 'TIR',
+        PT012E: 'PT012E'
+      };
+      document.querySelectorAll('.filter-pill').forEach((btn) => {
+        const key = btn.dataset.filter;
+        const active = state.reviewFilter === key;
+        btn.textContent = `${labels[key]} (${counts[key]})`;
+        btn.className = `filter-pill touch-btn min-h-[36px] px-3 rounded-full text-xs font-semibold whitespace-nowrap border transition ${
+          active ? 'bg-blue-700 text-white border-blue-700' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+        }`;
+      });
+    }
+
+    function renderReviewImagePanel() {
+      const panel = document.getElementById('reviewImagePanel');
+      const select = document.getElementById('reviewImageSelect');
+      const stage = document.getElementById('reviewImageStage');
+      if (!state.images.length) {
+        panel.classList.add('lg:hidden');
+        return;
+      }
+      panel.classList.remove('lg:hidden');
+      const prevVal = select.value;
+      select.innerHTML = state.images.map((im) => `<option value="${escapeHtml(im.id)}">${escapeHtml(im.name)}</option>`).join('');
+      if (prevVal && state.images.some((im) => im.id === prevVal)) {
+        select.value = prevVal;
+      }
+      const chosen = state.images.find((im) => im.id === select.value) || state.images[0];
+      if (chosen) {
+        stage.innerHTML = `<img src="${chosen.dataUrl}" alt="${escapeHtml(chosen.name)}" class="w-full h-auto max-h-[520px] object-contain cursor-pointer" data-action="lightbox" data-img-id="${escapeHtml(chosen.id)}" />`;
+      }
+    }
+
+    function renderReviewView() {
+      renderReviewFilterPills();
+      renderReviewImagePanel();
+
+      const filtered = getFilteredRecords();
+      document.getElementById('reviewCountLabel').textContent = `Hiển thị ${filtered.length} / ${state.records.length} dòng`;
+      const cardsEl = document.getElementById('reviewCardsList');
+      const tbody = document.getElementById('reviewTableBody');
+      const emptyEl = document.getElementById('reviewEmptyState');
+
+      if (!filtered.length) {
+        cardsEl.innerHTML = '';
+        tbody.innerHTML = '';
+        emptyEl.classList.remove('hidden');
+        return;
+      }
+      emptyEl.classList.add('hidden');
+
+      const modeColors = {
+        SP: 'bg-blue-50 text-blue-700 border-blue-200',
+        TIR: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+        PT012E: 'bg-teal-50 text-teal-700 border-teal-200'
+      };
+
+      // Mobile Cards
+      cardsEl.innerHTML = filtered.map((r) => {
+        const dec = r.sourceType === 'PT012E' ? 1 : 3;
+        const unit = r.sourceType === 'PT012E' ? 'kPa' : 'mm';
+        const borderCls = r.excluded
+          ? 'border-slate-200 bg-slate-50 opacity-70'
+          : (r.isDuplicate ? 'border-amber-300 bg-amber-50/40' : (r.isRedFlag ? 'border-red-300 bg-red-50/30' : 'border-slate-200 bg-white'));
+
+        const valueBlock = r.sourceType === 'TIR'
+          ? `<div class="grid grid-cols-2 gap-2 mt-2">
+               <div class="rounded-xl bg-slate-50 border border-slate-200 px-2.5 py-1.5">
+                 <div class="text-[10px] font-semibold text-slate-500">Max</div>
+                 <div class="text-sm font-bold text-slate-900 tabular">${fmtNum(r.max, dec)}</div>
+               </div>
+               <div class="rounded-xl bg-slate-50 border border-slate-200 px-2.5 py-1.5">
+                 <div class="text-[10px] font-semibold text-slate-500">Min</div>
+                 <div class="text-sm font-bold ${r.min === null ? 'text-amber-600' : 'text-slate-900'} tabular">${fmtNum(r.min, dec)}</div>
+               </div>
+             </div>`
+          : `<div class="flex items-baseline justify-between mt-2 rounded-xl px-3 py-2 ${r.isRedFlag ? 'bg-red-100/80 border border-red-200' : 'bg-slate-50 border border-slate-200'}">
+               <span class="text-xs font-semibold ${r.isRedFlag ? 'text-red-700' : 'text-slate-500'}">${escapeHtml(r.type)}</span>
+               <span class="text-base font-bold ${r.isRedFlag ? 'text-red-700' : 'text-slate-900'} tabular">${fmtNum(r.value, dec)} <span class="text-[11px] font-medium">${unit}</span></span>
+             </div>`;
+
+        return `
+          <div class="rounded-2xl border p-3 shadow-sm ${borderCls}">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${modeColors[r.sourceType]}">${escapeHtml(r.sourceType)}</span>
+                  <span class="text-xs font-bold text-slate-900 truncate">${escapeHtml(r.profile)}</span>
+                  <span class="text-[11px] font-semibold text-slate-600">${escapeHtml(r.type)}</span>
+                </div>
+                <div class="text-[11px] text-slate-500 mt-1 tabular">
+                  ${r.seqId ? `ID #${escapeHtml(r.seqId)} · ` : ''}${r.time ? escapeHtml(r.time) : 'Không có TIME'}
+                  ${r.suspectReason ? `<span class="ml-1.5 font-semibold text-amber-700">· ${escapeHtml(r.suspectReason)}</span>` : ''}
+                </div>
+              </div>
+              <button type="button" data-action="toggle-exclude" data-id="${escapeHtml(r.id)}"
+                class="touch-btn min-h-[38px] px-2.5 rounded-xl text-[11px] font-semibold border shrink-0 ${
+                  r.excluded ? 'bg-white border-slate-300 text-slate-600' : 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                }">
+                ${r.excluded ? 'Đã bỏ' : 'Đang tính'}
+              </button>
+            </div>
+            ${valueBlock}
+            <div class="flex items-center justify-end gap-2 mt-2.5">
+              <button type="button" data-action="edit-rec" data-id="${escapeHtml(r.id)}"
+                class="touch-btn min-h-[38px] px-3 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-semibold">
+                <i data-lucide="pencil" class="w-3.5 h-3.5"></i> Sửa
+              </button>
+              <button type="button" data-action="delete-rec" data-id="${escapeHtml(r.id)}"
+                class="touch-btn min-h-[38px] px-3 rounded-xl border border-red-200 bg-red-50 text-red-700 text-xs font-semibold">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Xóa
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Desktop Table
+      tbody.innerHTML = filtered.map((r) => {
+        const dec = r.sourceType === 'PT012E' ? 1 : 3;
+        const rowBg = r.excluded ? 'bg-slate-50 text-slate-400' : (r.isDuplicate ? 'bg-amber-50/50' : (r.isRedFlag ? 'bg-red-50/40' : 'bg-white'));
+        const valDisplay = r.sourceType === 'TIR' ? fmtNum(r.max, dec) : fmtNum(r.value, dec);
+        const minDisplay = r.sourceType === 'TIR' ? fmtNum(r.min, dec) : '—';
+        return `
+          <tr class="${rowBg} hover:bg-slate-50/80 transition">
+            <td class="px-2.5 py-2 sticky-col ${rowBg}">
+              <input type="checkbox" ${r.excluded ? '' : 'checked'} data-action="toggle-exclude" data-id="${escapeHtml(r.id)}" class="w-4 h-4 accent-blue-700 cursor-pointer" />
+            </td>
+            <td class="px-2.5 py-2 font-bold">${escapeHtml(r.sourceType)}</td>
+            <td class="px-2.5 py-2 tabular">${r.seqId ? `#${escapeHtml(r.seqId)} ` : ''}${escapeHtml(r.time || '—')}</td>
+            <td class="px-2.5 py-2 font-medium">${escapeHtml(r.profile)}</td>
+            <td class="px-2.5 py-2 font-semibold">${escapeHtml(r.type)}</td>
+            <td class="px-2.5 py-2 text-right font-bold tabular ${r.isRedFlag ? 'text-red-700' : ''}">${valDisplay}</td>
+            <td class="px-2.5 py-2 text-right tabular">${minDisplay}</td>
+            <td class="px-2.5 py-2">
+              ${r.suspectReason ? `<span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800">${escapeHtml(r.suspectReason)}</span>` : '<span class="text-emerald-700 font-semibold">OK</span>'}
+            </td>
+            <td class="px-2.5 py-2 text-right whitespace-nowrap">
+              <button type="button" data-action="edit-rec" data-id="${escapeHtml(r.id)}" class="px-2 py-1 rounded-lg hover:bg-slate-200 text-slate-700 font-semibold">Sửa</button>
+              <button type="button" data-action="delete-rec" data-id="${escapeHtml(r.id)}" class="px-2 py-1 rounded-lg hover:bg-red-100 text-red-600 font-semibold">Xóa</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderStatsView() {
+      document.querySelectorAll('.stats-pill').forEach((btn) => {
+        const active = btn.dataset.statsMode === state.statsMode;
+        btn.className = `stats-pill touch-btn min-h-[36px] px-3.5 rounded-full text-xs font-semibold border whitespace-nowrap transition ${
+          active ? 'bg-blue-700 text-white border-blue-700' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+        }`;
+      });
+
+      const groups = computeGroupedStats(state.statsMode);
+      const activeTotal = state.records.filter((r) => !r.excluded && (state.statsMode === 'ALL' || r.sourceType === state.statsMode)).length;
+      const excludedTotal = state.records.filter((r) => r.excluded).length;
+      const redTotal = state.records.filter((r) => !r.excluded && r.isRedFlag && (state.statsMode === 'ALL' || r.sourceType === state.statsMode)).length;
+
+      document.getElementById('statsKpiGrid').innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200 p-3">
+          <div class="text-[11px] font-semibold text-slate-500">Số nhóm thông số</div>
+          <div class="text-xl font-bold text-slate-900 tabular mt-0.5">${groups.length}</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-3">
+          <div class="text-[11px] font-semibold text-slate-500">Mẫu đang tính</div>
+          <div class="text-xl font-bold text-blue-700 tabular mt-0.5">${activeTotal}</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-red-200 p-3">
+          <div class="text-[11px] font-semibold text-red-600">Mẫu ô đỏ (NG)</div>
+          <div class="text-xl font-bold text-red-600 tabular mt-0.5">${redTotal}</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-3">
+          <div class="text-[11px] font-semibold text-slate-500">Mẫu đã loại</div>
+          <div class="text-xl font-bold text-slate-600 tabular mt-0.5">${excludedTotal}</div>
+        </div>
+      `;
+
+      const cardsEl = document.getElementById('statsGroupCards');
+      const emptyEl = document.getElementById('statsEmptyState');
+      const tableWrap = document.getElementById('statsTableWrap');
+      const tableBody = document.getElementById('statsTableBody');
+
+      if (!groups.length) {
+        cardsEl.innerHTML = '';
+        tableBody.innerHTML = '';
+        emptyEl.classList.remove('hidden');
+        tableWrap.classList.add('hidden');
+        return;
+      }
+      emptyEl.classList.add('hidden');
+      tableWrap.classList.remove('hidden');
+
+      cardsEl.innerHTML = groups.map((g) => {
+        const d = g.decimals;
+        const tirDetail = g.sourceType === 'TIR'
+          ? `<div class="mt-2.5 pt-2.5 border-t border-slate-100 grid grid-cols-3 gap-2 text-[11px]">
+               <div class="rounded-xl bg-indigo-50/70 px-2.5 py-1.5">
+                 <div class="text-indigo-700 font-semibold">TB cột Max</div>
+                 <div class="font-bold text-slate-900 tabular">${fmtNum(g.maxStats?.mean, d)}</div>
+               </div>
+               <div class="rounded-xl bg-indigo-50/70 px-2.5 py-1.5">
+                 <div class="text-indigo-700 font-semibold">TB cột Min</div>
+                 <div class="font-bold text-slate-900 tabular">${fmtNum(g.minStats?.mean, d)}</div>
+               </div>
+               <div class="rounded-xl bg-indigo-50/70 px-2.5 py-1.5">
+                 <div class="text-indigo-700 font-semibold">TB Δ(Max-Min)</div>
+                 <div class="font-bold text-slate-900 tabular">${fmtNum(g.diffStats?.mean, d)}</div>
+               </div>
+             </div>`
+          : '';
+
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+            <div class="flex items-start justify-between gap-2 mb-3">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-900 text-white">${escapeHtml(g.sourceType)}</span>
+                  <h3 class="text-sm font-bold text-slate-900 truncate">${escapeHtml(g.type)}</h3>
+                </div>
+                <div class="text-xs text-slate-500 mt-0.5">${escapeHtml(g.profile)} · Đơn vị: ${escapeHtml(g.unit)}</div>
+              </div>
+              <div class="text-right shrink-0">
+                <div class="text-xs font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full">n = ${g.n}</div>
+                ${g.redCount > 0 ? `<div class="text-[10px] font-semibold text-red-600 mt-1">${g.redCount} ô đỏ</div>` : ''}
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <div class="rounded-xl bg-blue-50/70 border border-blue-100 p-2.5">
+                <div class="text-[11px] font-semibold text-blue-700">Trung bình (Avg)</div>
+                <div class="text-lg font-bold text-blue-950 tabular">${fmtNum(g.overall.mean, d)}</div>
+              </div>
+              <div class="rounded-xl bg-slate-50 border border-slate-200 p-2.5">
+                <div class="text-[11px] font-semibold text-slate-500">Biên độ (Max - Min)</div>
+                <div class="text-lg font-bold text-slate-900 tabular">${fmtNum(g.overall.range, d)}</div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 mt-2 text-center">
+              <div class="rounded-xl bg-slate-50 px-2 py-1.5">
+                <div class="text-[10px] font-semibold text-slate-500">Min</div>
+                <div class="text-xs font-bold text-slate-900 tabular">${fmtNum(g.overall.min, d)}</div>
+              </div>
+              <div class="rounded-xl bg-slate-50 px-2 py-1.5">
+                <div class="text-[10px] font-semibold text-slate-500">Max</div>
+                <div class="text-xs font-bold text-slate-900 tabular">${fmtNum(g.overall.max, d)}</div>
+              </div>
+              <div class="rounded-xl bg-slate-50 px-2 py-1.5">
+                <div class="text-[10px] font-semibold text-slate-500">StdDev</div>
+                <div class="text-xs font-bold text-slate-900 tabular">${fmtNum(g.overall.std, d)}</div>
+              </div>
+            </div>
+            ${tirDetail}
+          </div>
+        `;
+      }).join('');
+
+      tableBody.innerHTML = groups.map((g) => {
+        const d = g.decimals;
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-3 py-2 font-semibold text-slate-900 sticky-col bg-white whitespace-nowrap">${escapeHtml(g.profile)} · ${escapeHtml(g.mode)} · ${escapeHtml(g.type)}</td>
+            <td class="px-3 py-2 text-right tabular">${g.n}</td>
+            <td class="px-3 py-2 text-right tabular">${fmtNum(g.overall.min, d)}</td>
+            <td class="px-3 py-2 text-right tabular">${fmtNum(g.overall.max, d)}</td>
+            <td class="px-3 py-2 text-right font-semibold tabular">${fmtNum(g.overall.range, d)}</td>
+            <td class="px-3 py-2 text-right font-bold text-blue-700 tabular">${fmtNum(g.overall.mean, d)}</td>
+            <td class="px-3 py-2 text-right tabular">${fmtNum(g.overall.std, d)}</td>
+            <td class="px-3 py-2 text-right tabular ${g.redCount > 0 ? 'text-red-600 font-bold' : ''}">${g.redCount}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderAll() {
+      renderHeaderAndBadges();
+      renderImageQueue();
+      renderReviewView();
+      renderStatsView();
+      if (typeof lucide !== 'undefined' && lucide.createIcons) {
+        lucide.createIcons();
+      }
+    }
+
+    // --- RECORD MODAL LOGIC ---
+    function syncRecordFormVisibility() {
+      const mode = document.getElementById('recSourceType').value;
+      document.getElementById('recSeqWrap').classList.toggle('hidden', mode !== 'PT012E');
+      document.getElementById('recSingleValWrap').classList.toggle('hidden', mode === 'TIR');
+      document.getElementById('recTirValWrap').classList.toggle('hidden', mode !== 'TIR');
+    }
+
+    function openAddRecordModal() {
+      document.getElementById('recordModalTitle').textContent = 'Thêm dòng dữ liệu';
+      document.getElementById('recId').value = '';
+      document.getElementById('recSourceType').value = 'SP';
+      document.getElementById('recTime').value = '';
+      document.getElementById('recProfile').value = '211X330MLX202';
+      document.getElementById('recType').value = 'Dome';
+      document.getElementById('recSeqId').value = '';
+      document.getElementById('recValue').value = '';
+      document.getElementById('recMax').value = '';
+      document.getElementById('recMin').value = '';
+      document.getElementById('recIsRed').checked = false;
+      document.getElementById('recExcluded').checked = false;
+      document.getElementById('recNote').value = '';
+      syncRecordFormVisibility();
+      openModal('modalRecord');
+    }
+
+    function openEditRecordModal(id) {
+      const rec = state.records.find((r) => r.id === id);
+      if (!rec) return;
+      document.getElementById('recordModalTitle').textContent = 'Chỉnh sửa dòng dữ liệu';
+      document.getElementById('recId').value = rec.id;
+      document.getElementById('recSourceType').value = rec.sourceType;
+      document.getElementById('recTime').value = rec.time;
+      document.getElementById('recProfile').value = rec.profile;
+      document.getElementById('recType').value = rec.type;
+      document.getElementById('recSeqId').value = rec.seqId;
+      document.getElementById('recValue').value = rec.value !== null ? String(rec.value) : '';
+      document.getElementById('recMax').value = rec.max !== null ? String(rec.max) : '';
+      document.getElementById('recMin').value = rec.min !== null ? String(rec.min) : '';
+      document.getElementById('recIsRed').checked = rec.isRedFlag;
+      document.getElementById('recExcluded').checked = rec.excluded;
+      document.getElementById('recNote').value = rec.note;
+      syncRecordFormVisibility();
+      openModal('modalRecord');
+    }
+
+    async function handleRecordSubmit(e) {
+      e.preventDefault();
+      const id = document.getElementById('recId').value;
+      const sourceType = document.getElementById('recSourceType').value;
+      const payload = normalizeRecord({
+        id: id || uid('rec'),
+        sourceType,
+        time: document.getElementById('recTime').value,
+        profile: document.getElementById('recProfile').value,
+        type: document.getElementById('recType').value,
+        seqId: document.getElementById('recSeqId').value,
+        value: document.getElementById('recValue').value,
+        max: document.getElementById('recMax').value,
+        min: document.getElementById('recMin').value,
+        isRedFlag: document.getElementById('recIsRed').checked,
+        excluded: document.getElementById('recExcluded').checked,
+        note: document.getElementById('recNote').value
+      });
+
+      if (sourceType === 'TIR' && payload.max === null && payload.min === null) {
+        showToast('Vui lòng nhập ít nhất Max hoặc Min cho chế độ TIR.', 'warn');
+        return;
+      }
+      if (sourceType !== 'TIR' && payload.value === null) {
+        showToast('Vui lòng nhập giá trị số hợp lệ.', 'warn');
+        return;
+      }
+
+      if (id) {
+        const idx = state.records.findIndex((r) => r.id === id);
+        if (idx >= 0) {
+          pushUndoDelta('Sửa dòng', [{ type: 'upsert', id, prev: { ...state.records[idx] } }]);
+          payload.sourceImageId = state.records[idx].sourceImageId;
+          state.records[idx] = payload;
+          showToast('Đã cập nhật dòng dữ liệu.', 'ok');
+        }
+      } else {
+        state.records.push(payload);
+        pushUndoDelta('Thêm dòng', [{ type: 'delete', id: payload.id }]);
+        showToast('Đã thêm dòng mới.', 'ok');
+      }
+
+      closeModal('modalRecord');
+      recomputeFlags();
+      await syncRecordsToDb();
+      renderAll();
+    }
+
+    // --- QUICK PASTE PARSER ---
+    async function handleParsePaste() {
+      const mode = document.getElementById('pasteMode').value;
+      const profile = document.getElementById('pasteProfile').value.trim().toUpperCase() || 'UNKNOWN';
+      const type = document.getElementById('pasteType').value.trim() || (mode === 'PT012E' ? 'PRESSURE' : 'Dome');
+      const rawText = document.getElementById('pasteTextarea').value.trim();
+      if (!rawText) {
+        showToast('Chưa có dữ liệu để thêm.', 'warn');
+        return;
+      }
+
+      const lines = rawText.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      const addedOps = [];
+      let addedCount = 0;
+
+      lines.forEach((line) => {
+        const parts = line.split(/[\t;|]+/).map((s) => s.trim()).filter(Boolean);
+        const tokens = parts.length > 1 ? parts : line.split(/\s+/).filter(Boolean);
+
+        if (mode === 'TIR') {
+          const n1 = parseNum(tokens[0]);
+          const n2 = tokens.length > 1 ? parseNum(tokens[1]) : null;
+          if (n1 === null && n2 === null) return;
+          const rec = normalizeRecord({
+            sourceType: 'TIR', profile, type, max: n1, min: n2, note: 'Dán nhanh'
+          });
+          state.records.push(rec);
+          addedOps.push({ type: 'delete', id: rec.id });
+          addedCount++;
+        } else if (mode === 'PT012E' && tokens.length >= 3) {
+          const val = parseNum(tokens[2]);
+          if (val === null) return;
+          const rec = normalizeRecord({
+            sourceType: 'PT012E', seqId: tokens[0], time: tokens[1], profile, type: 'PRESSURE', value: val, note: 'Dán nhanh'
+          });
+          state.records.push(rec);
+          addedOps.push({ type: 'delete', id: rec.id });
+          addedCount++;
+        } else {
+          const lastVal = parseNum(tokens[tokens.length - 1]);
+          if (lastVal === null) return;
+          const time = tokens.length >= 2 && tokens[0].includes(':') ? tokens[0] : '';
+          const rec = normalizeRecord({
+            sourceType: mode, time, profile, type, value: lastVal, note: 'Dán nhanh'
+          });
+          state.records.push(rec);
+          addedOps.push({ type: 'delete', id: rec.id });
+          addedCount++;
+        }
+      });
+
+      if (addedCount > 0) {
+        pushUndoDelta(`Dán nhanh ${addedCount} dòng`, addedOps);
+        document.getElementById('pasteTextarea').value = '';
+        closeModal('modalPaste');
+        recomputeFlags();
+        await syncRecordsToDb();
+        renderAll();
+        showToast(`Đã thêm ${addedCount} dòng vào bảng!`, 'ok');
+        switchView('review');
+      } else {
+        showToast('Không nhận diện được số hợp lệ trong đoạn đã dán.', 'warn');
+      }
+    }
+
+    // --- EVENT WIRING ---
+    function initEvents() {
+      // Navigation tabs
+      document.querySelectorAll('.nav-tab').forEach((btn) => {
+        btn.addEventListener('click', () => switchView(btn.dataset.view));
+      });
+
+      // Settings modal
+      document.getElementById('btnModeProxy').addEventListener('click', () => syncSettingsModeUI('proxy'));
+      document.getElementById('btnModeDirect').addEventListener('click', () => syncSettingsModeUI('direct'));
+      document.getElementById('btnOpenSettings').addEventListener('click', () => {
+        document.getElementById('inputProxyUrl').value = state.proxyUrl;
+        document.getElementById('inputPasscode').value = state.passcode;
+        document.getElementById('inputApiKey').value = state.apiKey;
+        document.getElementById('inputModelName').value = state.modelName;
+        syncSettingsModeUI(state.authMode);
+        openModal('modalSettings');
+      });
+      document.getElementById('btnTestConnection').addEventListener('click', async () => {
+        const box = document.getElementById('testConnResult');
+        const isProxy = document.getElementById('btnModeProxy').dataset.active !== '0';
+        const proxyUrl = document.getElementById('inputProxyUrl').value.trim();
+        const apiKey = document.getElementById('inputApiKey').value.trim();
+        const model = document.getElementById('inputModelName').value;
+        box.className = 'rounded-xl p-2.5 text-xs leading-relaxed border border-slate-200 bg-slate-50 text-slate-700';
+        box.textContent = 'Đang kiểm tra kết nối...';
+        box.classList.remove('hidden');
+
+        try {
+          if (isProxy) {
+            if (!/^https:\/\//i.test(proxyUrl)) {
+              throw new Error('URL Apps Script phải bắt đầu bằng https:// và kết thúc bằng /exec');
+            }
+            const res = await fetch(proxyUrl, { method: 'GET' });
+            const txt = await res.text();
+            if (txt.trim().startsWith('<')) {
+              throw new Error('Apps Script trả về trang HTML (thường do chưa chọn "Bất kỳ ai (Anyone)" khi Deploy hoặc dùng nhầm link /dev).');
+            }
+            const data = JSON.parse(txt);
+            if (!data.ok) throw new Error(data.error || 'Proxy trả về ok: false');
+            box.className = 'rounded-xl p-2.5 text-xs leading-relaxed border border-emerald-200 bg-emerald-50 text-emerald-800 font-medium';
+            box.textContent = `Kết nối Proxy thành công! (${data.service || 'Apps Script'} ${data.version || ''})`;
+          } else {
+            if (!apiKey) throw new Error('Chưa nhập Gemini API Key.');
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+            const res = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ contents: [{ parts: [{ text: 'ping' }] }] })
+            });
+            const txt = await res.text();
+            if (!res.ok) throw new Error(`HTTP ${res.status}: ${txt.slice(0, 140)}`);
+            box.className = 'rounded-xl p-2.5 text-xs leading-relaxed border border-emerald-200 bg-emerald-50 text-emerald-800 font-medium';
+            box.textContent = `Kết nối Gemini API thành công với model ${model}!`;
+          }
+        } catch (err) {
+          box.className = 'rounded-xl p-2.5 text-xs leading-relaxed border border-red-200 bg-red-50 text-red-800 break-words';
+          box.textContent = `Lỗi kiểm tra: ${err?.message || err}`;
+        }
+      });
+      document.getElementById('btnSaveSettings').addEventListener('click', () => {
+        const isProxy = document.getElementById('btnModeProxy').dataset.active !== '0';
+        state.authMode = isProxy ? 'proxy' : 'direct';
+        state.proxyUrl = document.getElementById('inputProxyUrl').value.trim();
+        state.passcode = document.getElementById('inputPasscode').value.trim();
+        state.apiKey = document.getElementById('inputApiKey').value.trim();
+        state.modelName = document.getElementById('inputModelName').value;
+        safeLsSet(STORAGE_KEYS.authMode, state.authMode);
+        safeLsSet(STORAGE_KEYS.proxyUrl, state.proxyUrl);
+        safeLsSet(STORAGE_KEYS.passcode, state.passcode);
+        safeLsSet(STORAGE_KEYS.apiKey, state.apiKey);
+        safeLsSet(STORAGE_KEYS.modelName, state.modelName);
+        closeModal('modalSettings');
+        renderHeaderAndBadges();
+        showToast('Đã lưu cài đặt kết nối trên thiết bị.', 'ok');
+      });
+      document.getElementById('btnClearApiKey').addEventListener('click', () => {
+        state.proxyUrl = DEFAULT_PROXY_URL;
+        state.passcode = DEFAULT_PASSCODE;
+        state.apiKey = '';
+        document.getElementById('inputProxyUrl').value = '';
+        document.getElementById('inputPasscode').value = '';
+        document.getElementById('inputApiKey').value = '';
+        safeLsRemove(STORAGE_KEYS.proxyUrl);
+        safeLsRemove(STORAGE_KEYS.passcode);
+        safeLsRemove(STORAGE_KEYS.apiKey);
+        renderHeaderAndBadges();
+        showToast('Đã xóa cấu hình kết nối khỏi trình duyệt.', 'info');
+      });
+
+      // Modal close buttons & backdrop click
+      document.querySelectorAll('[data-close-modal]').forEach((btn) => {
+        btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
+      });
+      document.querySelectorAll('.modal-backdrop').forEach((backdrop) => {
+        backdrop.addEventListener('click', (e) => {
+          if (e.target === backdrop) backdrop.classList.remove('open');
+        });
+      });
+
+      // Confirm button
+      document.getElementById('btnConfirmOk').addEventListener('click', () => {
+        closeModal('modalConfirm');
+        if (typeof state.confirmCallback === 'function') {
+          const cb = state.confirmCallback;
+          state.confirmCallback = null;
+          cb();
+        }
+      });
+
+      // Undo
+      document.getElementById('btnUndo').addEventListener('click', applyUndo);
+
+      // File upload
+      document.getElementById('imageFileInput').addEventListener('change', async (e) => {
+        const files = Array.from(e.target.files || []);
+        e.target.value = '';
+        if (!files.length) return;
+        let ok = 0;
+        for (const f of files) {
+          try {
+            const dataUrl = await fileToCompressedDataUrl(f);
+            state.images.push({
+              id: uid('img'),
+              name: f.name || 'image.jpg',
+              dataUrl,
+              status: 'pending',
+              errorMsg: '',
+              detectedType: '',
+              rowCount: 0
+            });
+            ok++;
+          } catch (err) {
+            showToast(`Không đọc được ảnh ${f.name}`, 'error');
+          }
+        }
+        renderAll();
+        if (ok > 0) showToast(`Đã tải ${ok} ảnh. Nhấn "Đọc ảnh bằng AI Vision" để trích xuất số.`, 'ok');
+      });
+
+      document.getElementById('btnRunOcrAll').addEventListener('click', handleRunOcrAll);
+
+      document.getElementById('btnClearImages').addEventListener('click', () => {
+        if (!state.images.length) return;
+        askConfirm('Xóa toàn bộ ảnh?', 'Ảnh đã tải trong phiên sẽ bị xóa (dữ liệu số đã trích xuất vẫn được giữ lại).', () => {
+          state.images = [];
+          renderAll();
+          showToast('Đã xóa danh sách ảnh.', 'info');
+        });
+      });
+
+      document.getElementById('btnLoadDemo').addEventListener('click', async () => {
+        const newOps = [];
+        DEMO_RECORDS.forEach((d) => {
+          const rec = normalizeRecord({ ...d, id: uid('demo') });
+          state.records.push(rec);
+          newOps.push({ type: 'delete', id: rec.id });
+        });
+        pushUndoDelta('Nạp mẫu 4 ảnh', newOps);
+        recomputeFlags();
+        await syncRecordsToDb();
+        renderAll();
+        showToast(`Đã nạp ${DEMO_RECORDS.length} dòng mẫu từ 4 ảnh thực tế!`, 'ok');
+        switchView('stats');
+      });
+
+      // Add / Paste modals
+      document.getElementById('btnOpenAddRow').addEventListener('click', openAddRecordModal);
+      document.getElementById('btnAddRowFromReview').addEventListener('click', openAddRecordModal);
+      document.getElementById('btnOpenPaste').addEventListener('click', () => openModal('modalPaste'));
+      document.getElementById('btnParsePaste').addEventListener('click', handleParsePaste);
+      document.getElementById('recSourceType').addEventListener('change', syncRecordFormVisibility);
+      document.getElementById('recordForm').addEventListener('submit', handleRecordSubmit);
+
+      // Search & filters
+      document.getElementById('reviewSearchInput').addEventListener('input', (e) => {
+        state.searchQuery = e.target.value;
+        renderReviewView();
+      });
+      document.getElementById('reviewFilterPills').addEventListener('click', (e) => {
+        const btn = e.target.closest('.filter-pill');
+        if (!btn) return;
+        state.reviewFilter = btn.dataset.filter;
+        renderReviewView();
+      });
+      document.getElementById('statsModePills').addEventListener('click', (e) => {
+        const btn = e.target.closest('.stats-pill');
+        if (!btn) return;
+        state.statsMode = btn.dataset.statsMode;
+        renderStatsView();
+      });
+      document.getElementById('reviewImageSelect').addEventListener('change', renderReviewImagePanel);
+
+      // Auto-exclude duplicates
+      document.getElementById('btnAutoExcludeDuplicates').addEventListener('click', async () => {
+        const dups = state.records.filter((r) => r.isDuplicate && !r.excluded);
+        if (!dups.length) {
+          showToast('Không có dòng trùng lặp nào đang được tính.', 'info');
+          return;
+        }
+        const ops = dups.map((r) => ({ type: 'upsert', id: r.id, prev: { ...r } }));
+        dups.forEach((r) => { r.excluded = true; });
+        pushUndoDelta(`Loại ${dups.length} dòng trùng`, ops);
+        recomputeFlags();
+        await syncRecordsToDb();
+        renderAll();
+        showToast(`Đã loại ${dups.length} dòng trùng khỏi thống kê.`, 'ok');
+      });
+
+      document.getElementById('btnClearData').addEventListener('click', () => {
+        if (!state.records.length) return;
+        askConfirm('Xóa toàn bộ dữ liệu số?', `Bạn sắp xóa ${state.records.length} dòng. Có thể bấm Hoàn tác ngay sau đó.`, async () => {
+          const ops = state.records.map((r) => ({ type: 'upsert', id: r.id, prev: { ...r } }));
+          state.records = [];
+          pushUndoDelta(`Xóa ${ops.length} dòng`, ops);
+          await syncRecordsToDb();
+          renderAll();
+          showToast('Đã xóa toàn bộ dòng dữ liệu.', 'info');
+        });
+      });
+
+      // Export & Copy
+      document.getElementById('btnExportExcel').addEventListener('click', exportExcel);
+      document.getElementById('btnExportCsv').addEventListener('click', exportCsv);
+      document.getElementById('btnCopySummary').addEventListener('click', () => {
+        const rows = buildSummaryRowsForExport();
+        if (!rows.length) return;
+        const headers = Object.keys(rows[0]);
+        const tsv = [headers.join('\t'), ...rows.map((r) => headers.map((h) => r[h]).join('\t'))].join('\n');
+        copyTextFallback(tsv).then(() => showToast('Đã copy bảng tổng hợp (dán thẳng vào Excel).', 'ok'));
+      });
+
+      // Delegated actions (images & records)
+      document.addEventListener('click', async (e) => {
+        const target = e.target.closest('[data-action]');
+        if (!target) return;
+        const action = target.dataset.action;
+
+        if (action === 'lightbox') {
+          const im = state.images.find((x) => x.id === target.dataset.imgId);
+          if (im) {
+            document.getElementById('lightboxTitle').textContent = im.name;
+            document.getElementById('lightboxImg').src = im.dataUrl;
+            openModal('modalLightbox');
+          }
+        } else if (action === 'remove-img') {
+          e.stopPropagation();
+          state.images = state.images.filter((x) => x.id !== target.dataset.imgId);
+          renderAll();
+        } else if (action === 'edit-rec') {
+          openEditRecordModal(target.dataset.id);
+        } else if (action === 'delete-rec') {
+          const id = target.dataset.id;
+          const idx = state.records.findIndex((r) => r.id === id);
+          if (idx >= 0) {
+            const removed = { ...state.records[idx] };
+            state.records.splice(idx, 1);
+            pushUndoDelta('Xóa 1 dòng', [{ type: 'upsert', id, prev: removed }]);
+            recomputeFlags();
+            await syncRecordsToDb();
+            renderAll();
+            showToast('Đã xóa dòng. Nhấn Hoàn tác nếu cần.', 'info');
+          }
+        } else if (action === 'toggle-exclude') {
+          const id = target.dataset.id;
+          const rec = state.records.find((r) => r.id === id);
+          if (rec) {
+            pushUndoDelta('Đổi trạng thái dòng', [{ type: 'upsert', id, prev: { ...rec } }]);
+            rec.excluded = !rec.excluded;
+            recomputeFlags();
+            await syncRecordsToDb();
+            renderAll();
+          }
+        }
+      });
+    }
+
+    // --- INIT ---
+    async function initApp() {
+      state.authMode = safeLsGet(STORAGE_KEYS.authMode, 'proxy');
+      state.proxyUrl = safeLsGet(STORAGE_KEYS.proxyUrl, '') || DEFAULT_PROXY_URL;
+      state.passcode = safeLsGet(STORAGE_KEYS.passcode, '') || DEFAULT_PASSCODE;
+      if (!safeLsGet(STORAGE_KEYS.proxyUrl, '') && DEFAULT_PROXY_URL) {
+        state.authMode = 'proxy';
+      }
+      state.apiKey = safeLsGet(STORAGE_KEYS.apiKey, '');
+      state.modelName = safeLsGet(STORAGE_KEYS.modelName, 'gemini-3.5-flash-lite');
+      if (state.modelName === 'gemini-2.5-flash' || state.modelName === 'gemini-2.0-flash') {
+        state.modelName = 'gemini-3.5-flash-lite';
+        safeLsSet(STORAGE_KEYS.modelName, state.modelName);
+      }
+
+      initEvents();
+
+      const saved = await loadRecordsFromDb();
+      if (saved.length > 0) {
+        state.records = saved;
+      } else {
+        // Open immediately usable with real data extracted from user's 4 uploaded images
+        state.records = DEMO_RECORDS.map((d) => normalizeRecord({ ...d, id: uid('demo') }));
+      }
+      recomputeFlags();
+      switchView('capture');
+      updateUndoButton();
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
