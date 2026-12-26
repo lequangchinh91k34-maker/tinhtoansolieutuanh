@@ -358,7 +358,7 @@
           <div>
             <div class="flex items-center gap-1.5">
               <h2 id="welcomeTitle" class="text-lg font-extrabold leading-tight">Versatile Gauge OCR</h2>
-              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-400">v2.7.0</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-400">v2.9.1</span>
             </div>
             <p class="text-xs muted mt-0.5">Phân tích thông số đo lon tự động từ ảnh chụp</p>
           </div>
@@ -481,7 +481,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
             <h1 id="headerTitle" class="text-sm sm:text-base font-bold text-white truncate">Kết quả phân tích</h1>
-            <span id="appVersionBadge" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-white/20 text-white shrink-0">v2.7.0</span>
+            <span id="appVersionBadge" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-white/20 text-white shrink-0">v2.9.1</span>
           </div>
           <p id="headerSubtitle" class="text-[11px] text-blue-100 truncate">Versatile Technology · 0 mẫu</p>
         </div>
@@ -753,8 +753,25 @@
         </div>
 
         <div class="flex items-center gap-1.5 flex-1 justify-end">
-          <span id="analysisProfileBadge" class="text-[11px] font-bold px-2.5 py-1.5 rounded-xl sub-surface tabular truncate max-w-[180px]">211X330MLX202</span>
+          <span id="analysisProfileBadge" class="text-[11px] font-bold px-2.5 py-1.5 rounded-xl sub-surface tabular truncate max-w-[180px]">—</span>
         </div>
+      </div>
+
+      <!-- Compact row sort control strip -->
+      <div class="flex items-center gap-1.5">
+        <div class="relative flex-1 min-w-0">
+          <select id="rowSortSelect" aria-label="Thứ tự đầu hoặc lon"
+            class="field-input w-full h-9 pl-2.5 pr-7 text-[11px] font-bold rounded-xl appearance-none">
+            <option value="reverse_per_image">Thứ tự: Dưới lên / Giờ cũ → mới (Mặc định)</option>
+            <option value="top_down">Thứ tự: Trên → dưới (gốc màn hình)</option>
+            <option value="manual">Thứ tự: Sắp xếp bằng tay</option>
+          </select>
+          <i data-lucide="chevron-down" class="w-3.5 h-3.5 muted pointer-events-none absolute right-2 top-1/2 -translate-y-1/2"></i>
+        </div>
+        <button id="btnOpenManualOrder" type="button"
+          class="touch-btn min-h-[36px] px-2.5 rounded-xl bg-blue-600/20 text-blue-400 border border-blue-500/35 text-[11px] font-bold shrink-0">
+          <i data-lucide="arrow-up-down" class="w-3.5 h-3.5"></i> Thứ tự tay
+        </button>
       </div>
 
       <!-- Sub-tabs: Thẻ báo cáo | FW | FCH | Dome | Buckle -->
@@ -1137,7 +1154,7 @@
         </button>
       </div>
 
-      <div class="text-center text-[11px] muted">Phiên bản <span id="settingsVersionText" class="font-bold">v2.7.0</span></div>
+      <div class="text-center text-[11px] muted">Phiên bản <span id="settingsVersionText" class="font-bold">v2.9.1</span></div>
     </div>
   </div>
 
@@ -1449,8 +1466,41 @@
     </div>
   </div>
 
+  <!-- MANUAL ORDER MODAL -->
+  <div id="modalManualOrder" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="manualOrderTitle">
+    <div class="modal-sheet p-4 sm:p-5 space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h3 id="manualOrderTitle" class="text-base font-bold">Chỉnh thứ tự đầu / lon bằng tay</h3>
+          <p class="text-[11px] muted">Chọn trực tiếp số Lon/Đầu để hoán đổi nhanh (tự chống trùng lặp)</p>
+        </div>
+        <button type="button" data-close-modal="modalManualOrder" class="touch-btn min-h-[38px] w-9 rounded-xl sub-surface">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div id="manualOrderTabs" class="grid grid-cols-2 gap-1 sub-surface p-1 rounded-xl">
+        <button type="button" data-mo-group="backend" class="mo-tab-btn touch-btn min-h-[36px] rounded-lg text-[11px] font-bold">FW · FCH · Dome (chung máy)</button>
+        <button type="button" data-mo-group="buckle" class="mo-tab-btn touch-btn min-h-[36px] rounded-lg text-[11px] font-bold">Buckle (máy riêng)</button>
+      </div>
+
+      <div id="manualOrderList" class="space-y-1.5 max-h-[52vh] overflow-y-auto pr-0.5"></div>
+
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button id="btnResetManualOrder" type="button"
+          class="touch-btn min-h-[40px] rounded-xl sub-surface font-bold text-xs">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Đặt lại mặc định
+        </button>
+        <button id="btnApplyManualOrder" type="button"
+          class="touch-btn min-h-[40px] rounded-xl bg-blue-600 text-white font-bold text-xs">
+          <i data-lucide="check" class="w-4 h-4"></i> Áp dụng & Đóng
+        </button>
+      </div>
+    </div>
+  </div>
+
   <script>
-    const APP_VERSION = 'v2.7.0';
+    const APP_VERSION = 'v2.9.1';
     // === CẤU HÌNH MẶC ĐỊNH KHI ĐẨY LÊN GITHUB / VERCEL ===
     // AN TOÀN: Chỉ lưu URL Apps Script Proxy (.../exec). TUYỆT ĐỐI KHÔNG dán GEMINI_API_KEY vào HTML.
     const DEFAULT_PROXY_URL = 'https://script.google.com/macros/s/AKfycbzlaGizTJSTK4FgEnc34LqlNbpziveelSSiT19PZXItk2pBgx38P8dr9tqJxnnYW3tGvA/exec';
@@ -1472,7 +1522,8 @@
       appPinHash: 'vg_ocr_app_pin_hash',
       autoLockMinutes: 'vg_ocr_auto_lock_min',
       lockFailCount: 'vg_ocr_lock_fail_count',
-      lockUntilTs: 'vg_ocr_lock_until_ts'
+      lockUntilTs: 'vg_ocr_lock_until_ts',
+      rowSortMode: 'vg_ocr_row_sort_mode'
     };
     const DB_NAME = 'versatile_gauge_ocr_db_v3';
     const DB_VERSION = 1;
@@ -1595,6 +1646,8 @@
       specs: {}, // { [profile]: { FW: {target, tol}, FCH: {...}, Dome: {...}, Buckle: {...} } }
       images: [],
       selectedImageIds: [],
+      rowSortMode: 'reverse_per_image',
+      manualOrderGroup: 'backend',
       records: [],
       history: [],
       undoStack: [],
@@ -1685,6 +1738,7 @@
         isDuplicate: false,
         imageOrder: Number.isFinite(Number(raw.imageOrder)) ? Number(raw.imageOrder) : 999,
         rowOrder: Number.isFinite(Number(raw.rowOrder)) ? Number(raw.rowOrder) : 0,
+        manualOrder: (raw.manualOrder !== null && raw.manualOrder !== undefined && Number.isFinite(Number(raw.manualOrder))) ? Number(raw.manualOrder) : null,
         note: String(raw.note || '').trim()
       };
     }
@@ -1868,6 +1922,203 @@
       return active[0].profile;
     }
 
+    function parseTimeToSeconds(raw) {
+      if (!raw) return null;
+      const cleaned = String(raw).replace(/\s+/g, '');
+      const m = cleaned.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
+      if (!m) return null;
+      const hh = Number(m[1]), mm = Number(m[2]), ss = m[3] !== undefined ? Number(m[3]) : 0;
+      if (hh > 23 || mm > 59 || ss > 59) return null;
+      return hh * 3600 + mm * 60 + ss;
+    }
+
+    function sortRowsReversePerImage(rows) {
+      // Group strictly by imageOrder (user's selected tap order #1 -> #2 -> ...)
+      const groups = new Map();
+      rows.forEach((r) => {
+        const key = Number.isFinite(Number(r.imageOrder)) ? Number(r.imageOrder) : 999;
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(r);
+      });
+      const orderedKeys = Array.from(groups.keys()).sort((a, b) => a - b);
+      const out = [];
+      orderedKeys.forEach((k) => {
+        const grp = groups.get(k).slice();
+        const times = grp.map((r) => parseTimeToSeconds(r.time));
+        const allValidTime = times.every((t) => t !== null);
+        const distinctCount = allValidTime ? new Set(times).size : 0;
+        if (allValidTime && distinctCount >= 2) {
+          // Oldest timestamp first (= bottom row on Versatile screen) -> newest last
+          grp.sort((a, b) => {
+            const ta = parseTimeToSeconds(a.time);
+            const tb = parseTimeToSeconds(b.time);
+            if (ta !== tb) return ta - tb;
+            return b.rowOrder - a.rowOrder;
+          });
+        } else {
+          // Fallback: strictly bottom-to-top inside each image
+          grp.sort((a, b) => b.rowOrder - a.rowOrder);
+        }
+        out.push(...grp);
+      });
+      return out;
+    }
+
+    function sortRowsByMode(rows, mode) {
+      const copy = rows.slice();
+      if (mode === 'top_down') {
+        return copy.sort((a, b) => {
+          if (a.imageOrder !== b.imageOrder) return a.imageOrder - b.imageOrder;
+          return a.rowOrder - b.rowOrder;
+        });
+      }
+      if (mode === 'manual') {
+        const base = sortRowsReversePerImage(copy);
+        const baseIdx = new Map(base.map((r, i) => [r.id, i]));
+        return copy.sort((a, b) => {
+          const ma = Number.isFinite(Number(a.manualOrder)) && a.manualOrder !== null ? Number(a.manualOrder) : null;
+          const mb = Number.isFinite(Number(b.manualOrder)) && b.manualOrder !== null ? Number(b.manualOrder) : null;
+          if (ma !== null && mb !== null) return ma - mb;
+          if (ma !== null) return -1;
+          if (mb !== null) return 1;
+          return (baseIdx.get(a.id) ?? 0) - (baseIdx.get(b.id) ?? 0);
+        });
+      }
+      return sortRowsReversePerImage(copy);
+    }
+
+    const BACKEND_PARAMS = ['FW', 'FCH', 'Dome'];
+
+    function getOrderedParamRows(paramKey) {
+      const active = state.records.filter((r) => !r.excluded && r.canonType === paramKey);
+      return sortRowsByMode(active, state.rowSortMode || 'reverse_per_image');
+    }
+
+    function swapBackendSlot(idxA, idxB) {
+      const lists = {
+        FW: getOrderedParamRows('FW'),
+        FCH: getOrderedParamRows('FCH'),
+        Dome: getOrderedParamRows('Dome')
+      };
+      const maxLen = Math.max(lists.FW.length, lists.FCH.length, lists.Dome.length);
+      if (idxA < 0 || idxB < 0 || idxA >= maxLen || idxB >= maxLen) return false;
+      BACKEND_PARAMS.forEach((k) => {
+        const arr = lists[k];
+        const slots = Array.from({ length: maxLen }, (_, i) => arr[i] || null);
+        const tmp = slots[idxA];
+        slots[idxA] = slots[idxB];
+        slots[idxB] = tmp;
+        // Re-index non-null records keeping strict slot positions in sync
+        let orderIdx = 0;
+        slots.forEach((rec) => {
+          if (rec) {
+            rec.manualOrder = orderIdx++;
+          } else {
+            orderIdx++;
+          }
+        });
+      });
+      return true;
+    }
+
+    function swapBuckleSlot(idxA, idxB) {
+      const arr = getOrderedParamRows('Buckle');
+      if (idxA < 0 || idxB < 0 || idxA >= arr.length || idxB >= arr.length) return false;
+      const tmp = arr[idxA];
+      arr[idxA] = arr[idxB];
+      arr[idxB] = tmp;
+      arr.forEach((r, i) => { r.manualOrder = i; });
+      return true;
+    }
+
+    function hasAnyManualOrder() {
+      return state.records.some((r) => r.manualOrder !== null && r.manualOrder !== undefined);
+    }
+
+    function renderManualOrderModal() {
+      const group = state.manualOrderGroup || 'backend';
+      document.querySelectorAll('.mo-tab-btn').forEach((btn) => {
+        const on = btn.dataset.moGroup === group;
+        btn.className = `mo-tab-btn touch-btn min-h-[36px] rounded-lg text-[11px] font-bold transition ${on ? 'bg-blue-600 text-white' : 'muted'}`;
+      });
+      const list = document.getElementById('manualOrderList');
+      if (!list) return;
+
+      if (group === 'backend') {
+        const fwList = getOrderedParamRows('FW');
+        const fchList = getOrderedParamRows('FCH');
+        const domeList = getOrderedParamRows('Dome');
+        const maxLen = Math.max(fwList.length, fchList.length, domeList.length);
+        if (!maxLen) {
+          list.innerHTML = `<div class="rounded-xl border border-dashed border-[var(--line)] p-5 text-center text-xs muted">Chưa có dữ liệu <b>FW / FCH / Dome</b> để sắp xếp.</div>`;
+          return;
+        }
+        const rowsHtml = [];
+        for (let i = 0; i < maxLen; i++) {
+          const rFw = fwList[i], rFch = fchList[i], rDm = domeList[i];
+          const ref = rFw || rFch || rDm;
+          const vFw = rFw ? fmtNum(getRowCalcValue(rFw), 3) : '—';
+          const vFch = rFch ? fmtNum(getRowCalcValue(rFch), 3) : '—';
+          const vDm = rDm ? fmtNum(getRowCalcValue(rDm), 3) : '—';
+          const label = getSampleLabel(i);
+          const imgTag = ref && Number.isFinite(Number(ref.imageOrder)) && ref.imageOrder < 900 ? `Ảnh #${ref.imageOrder + 1}` : 'Nhập tay';
+          const timeTxt = (rFch && rFch.time) || (rDm && rDm.time) || (rFw && rFw.time) || 'Không có giờ';
+          rowsHtml.push(`
+            <div class="sub-surface rounded-xl px-2.5 py-2 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <select data-action="mo-jump" data-slot-idx="${i}" aria-label="Chọn vị trí cho ${escapeHtml(label)}"
+                  class="min-w-[70px] h-9 px-1.5 rounded-lg bg-blue-600/20 text-blue-300 border border-blue-500/40 text-[11px] font-extrabold shrink-0 cursor-pointer">
+                  ${Array.from({ length: maxLen }, (_, k) => `<option value="${k}" ${k === i ? 'selected' : ''}>${escapeHtml(getSampleLabel(k))}</option>`).join('')}
+                </select>
+                <div class="min-w-0">
+                  <div class="text-[11px] font-bold tabular truncate">FW: ${vFw} · FCH: ${vFch} · Dome: ${vDm}</div>
+                  <div class="text-[10px] muted truncate">${escapeHtml(timeTxt)} · ${escapeHtml(imgTag)} · Đổi đồng bộ 3 thông số</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" data-action="mo-up" data-slot-idx="${i}" ${i === 0 ? 'disabled' : ''}
+                  class="touch-btn min-h-[34px] w-9 rounded-lg border border-[var(--line)] text-xs font-bold disabled:opacity-30">▲</button>
+                <button type="button" data-action="mo-down" data-slot-idx="${i}" ${i === maxLen - 1 ? 'disabled' : ''}
+                  class="touch-btn min-h-[34px] w-9 rounded-lg border border-[var(--line)] text-xs font-bold disabled:opacity-30">▼</button>
+              </div>
+            </div>`);
+        }
+        list.innerHTML = rowsHtml.join('');
+      } else {
+        const bkList = getOrderedParamRows('Buckle');
+        if (!bkList.length) {
+          list.innerHTML = `<div class="rounded-xl border border-dashed border-[var(--line)] p-5 text-center text-xs muted">Chưa có dữ liệu <b>Buckle</b> để sắp xếp.</div>`;
+          return;
+        }
+        list.innerHTML = bkList.map((r, i) => {
+          const val = getRowCalcValue(r);
+          const valTxt = val !== null ? `${fmtNum(val, 1)} kPa` : '—';
+          const label = getSampleLabel(i);
+          const imgTag = Number.isFinite(Number(r.imageOrder)) && r.imageOrder < 900 ? `Ảnh #${r.imageOrder + 1}` : 'Nhập tay';
+          return `
+            <div class="sub-surface rounded-xl px-2.5 py-2 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <select data-action="mo-jump" data-slot-idx="${i}" aria-label="Chọn vị trí cho ${escapeHtml(label)}"
+                  class="min-w-[70px] h-9 px-1.5 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[11px] font-extrabold shrink-0 cursor-pointer">
+                  ${Array.from({ length: bkList.length }, (_, k) => `<option value="${k}" ${k === i ? 'selected' : ''}>${escapeHtml(getSampleLabel(k))}</option>`).join('')}
+                </select>
+                <div class="min-w-0">
+                  <div class="text-xs font-bold tabular truncate">Buckle: ${escapeHtml(valTxt)}</div>
+                  <div class="text-[10px] muted truncate">${escapeHtml(r.time || 'Không có giờ')} · ${escapeHtml(imgTag)} · Máy đo riêng</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" data-action="mo-up" data-slot-idx="${i}" ${i === 0 ? 'disabled' : ''}
+                  class="touch-btn min-h-[34px] w-9 rounded-lg border border-[var(--line)] text-xs font-bold disabled:opacity-30">▲</button>
+                <button type="button" data-action="mo-down" data-slot-idx="${i}" ${i === bkList.length - 1 ? 'disabled' : ''}
+                  class="touch-btn min-h-[34px] w-9 rounded-lg border border-[var(--line)] text-xs font-bold disabled:opacity-30">▼</button>
+              </div>
+            </div>`;
+        }).join('');
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
     function buildProfileAnalysis(profileOverride) {
       const active = state.records.filter((r) => !r.excluded);
       const profile = profileOverride || getPrimaryProfile();
@@ -1877,12 +2128,9 @@
         if (byParam[r.canonType]) byParam[r.canonType].push(r);
       });
 
-      // Strictly preserve multi-image upload order (imageOrder -> rowOrder)
+      // v2.9.1: Uniform sorting across FW, FCH, Dome, and Buckle
       Object.keys(byParam).forEach((k) => {
-        byParam[k].sort((a, b) => {
-          if (a.imageOrder !== b.imageOrder) return a.imageOrder - b.imageOrder;
-          return a.rowOrder - b.rowOrder;
-        });
+        byParam[k] = sortRowsByMode(byParam[k], state.rowSortMode || 'reverse_per_image');
       });
 
       const summaries = {};
@@ -2622,6 +2870,7 @@
         label: customLabel,
         profile,
         measureMode: state.measureMode,
+        rowSortMode: state.rowSortMode || 'reverse_per_image',
         counts: {
           fw: summaries.FW.stats.n,
           fch: summaries.FCH.stats.n,
@@ -3546,6 +3795,100 @@
       // Settings modal
       document.getElementById('btnShareToGallery').addEventListener('click', () => shareLastReportPng());
       document.getElementById('btnDownloadPngFile').addEventListener('click', () => downloadLastReportPng());
+      document.getElementById('rowSortSelect').addEventListener('change', (e) => {
+        state.rowSortMode = e.target.value;
+        safeLsSet(STORAGE_KEYS.rowSortMode, state.rowSortMode);
+        if (state.rowSortMode === 'manual') {
+          ['FW', 'FCH', 'Dome', 'Buckle'].forEach((k) => {
+            const hasManual = state.records.some((r) => r.canonType === k && r.manualOrder !== null && r.manualOrder !== undefined);
+            if (!hasManual) {
+              const ord = sortRowsReversePerImage(state.records.filter((r) => !r.excluded && r.canonType === k));
+              ord.forEach((r, idx) => { r.manualOrder = idx; });
+            }
+          });
+          syncRecordsToDb();
+        }
+        renderAll();
+      });
+      document.getElementById('btnOpenManualOrder').addEventListener('click', () => {
+        state.manualOrderGroup = state.activeSubTab === 'Buckle' ? 'buckle' : 'backend';
+        renderManualOrderModal();
+        openModal('modalManualOrder');
+      });
+      document.getElementById('manualOrderTabs').addEventListener('click', (e) => {
+        const btn = e.target.closest('.mo-tab-btn');
+        if (!btn) return;
+        state.manualOrderGroup = btn.dataset.moGroup;
+        renderManualOrderModal();
+      });
+      document.getElementById('manualOrderList').addEventListener('click', async (e) => {
+        const btn = e.target.closest('[data-action]');
+        if (!btn) return;
+        const action = btn.dataset.action;
+        if (action !== 'mo-up' && action !== 'mo-down') return;
+        const idx = Number(btn.dataset.slotIdx);
+        const swapIdx = action === 'mo-up' ? idx - 1 : idx + 1;
+        const group = state.manualOrderGroup || 'backend';
+        const changed = group === 'buckle' ? swapBuckleSlot(idx, swapIdx) : swapBackendSlot(idx, swapIdx);
+        if (!changed) return;
+        state.rowSortMode = 'manual';
+        safeLsSet(STORAGE_KEYS.rowSortMode, 'manual');
+        const rsEl = document.getElementById('rowSortSelect');
+        if (rsEl) rsEl.value = 'manual';
+        await syncRecordsToDb();
+        renderManualOrderModal();
+        renderAll();
+      });
+      document.getElementById('manualOrderList').addEventListener('change', async (e) => {
+        const sel = e.target.closest('select[data-action="mo-jump"]');
+        if (!sel) return;
+        const fromIdx = Number(sel.dataset.slotIdx);
+        const toIdx = Number(sel.value);
+        if (!Number.isFinite(fromIdx) || !Number.isFinite(toIdx) || fromIdx === toIdx) return;
+        const group = state.manualOrderGroup || 'backend';
+        const changed = group === 'buckle' ? swapBuckleSlot(fromIdx, toIdx) : swapBackendSlot(fromIdx, toIdx);
+        if (!changed) return;
+        state.rowSortMode = 'manual';
+        safeLsSet(STORAGE_KEYS.rowSortMode, 'manual');
+        const rsEl = document.getElementById('rowSortSelect');
+        if (rsEl) rsEl.value = 'manual';
+        await syncRecordsToDb();
+        renderManualOrderModal();
+        renderAll();
+        showToast(`Đã hoán đổi ${getSampleLabel(fromIdx)} ↔ ${getSampleLabel(toIdx)} (chống trùng lặp).`, 'ok');
+      });
+      document.getElementById('btnResetManualOrder').addEventListener('click', async () => {
+        const group = state.manualOrderGroup || 'backend';
+        if (group === 'buckle') {
+          state.records.filter((r) => r.canonType === 'Buckle').forEach((r) => { r.manualOrder = null; });
+        } else {
+          state.records.filter((r) => BACKEND_PARAMS.includes(r.canonType)).forEach((r) => { r.manualOrder = null; });
+        }
+        const nextMode = hasAnyManualOrder() ? 'manual' : 'reverse_per_image';
+        state.rowSortMode = nextMode;
+        safeLsSet(STORAGE_KEYS.rowSortMode, nextMode);
+        const rsEl = document.getElementById('rowSortSelect');
+        if (rsEl) rsEl.value = nextMode;
+        await syncRecordsToDb();
+        renderManualOrderModal();
+        renderAll();
+        showToast(
+          group === 'buckle'
+            ? 'Đã đặt lại thứ tự Buckle về mặc định (giữ nguyên FW/FCH/Dome).'
+            : 'Đã đặt lại thứ tự nhóm FW · FCH · Dome về mặc định.',
+          'info'
+        );
+      });
+      document.getElementById('btnApplyManualOrder').addEventListener('click', async () => {
+        state.rowSortMode = 'manual';
+        safeLsSet(STORAGE_KEYS.rowSortMode, 'manual');
+        const rsEl = document.getElementById('rowSortSelect');
+        if (rsEl) rsEl.value = 'manual';
+        await syncRecordsToDb();
+        closeModal('modalManualOrder');
+        renderAll();
+        showToast('Đã áp dụng thứ tự sắp xếp bằng tay.', 'ok');
+      });
       document.getElementById('btnOpenWelcome').addEventListener('click', () => openWelcomeScreen());
       document.getElementById('btnWelcomeStart').addEventListener('click', () => closeWelcomeScreen());
       document.getElementById('btnWelcomeOpenSecurity').addEventListener('click', () => {
@@ -3759,7 +4102,7 @@
         renderAll();
       });
 
-      // (Sample buttons removed in v2.7.0 for clean production startup)
+      // (Sample buttons removed in v2.9.1 for clean production startup)
 
       // Add / Paste
       document.getElementById('btnOpenAddRow').addEventListener('click', openAddRecordModal);
@@ -3912,6 +4255,10 @@
           if (ses) {
             state.records = (ses.records || []).map(normalizeRecord);
             state.measureMode = ses.measureMode || 'random';
+            state.rowSortMode = ses.rowSortMode || 'reverse_per_image';
+            safeLsSet(STORAGE_KEYS.rowSortMode, state.rowSortMode);
+            const rsEl = document.getElementById('rowSortSelect');
+            if (rsEl) rsEl.value = state.rowSortMode;
             state.activeProfile = ses.profile || state.activeProfile;
             state.selectedProfile = state.activeProfile;
             safeLsSet(STORAGE_KEYS.measureMode, state.measureMode);
@@ -4006,6 +4353,7 @@
     async function initApp() {
       applyTheme(safeLsGet(STORAGE_KEYS.theme, 'dark'));
       state.measureMode = safeLsGet(STORAGE_KEYS.measureMode, 'random');
+      state.rowSortMode = safeLsGet(STORAGE_KEYS.rowSortMode, 'reverse_per_image');
       const savedProf = safeLsGet(STORAGE_KEYS.activeProfile, '');
       state.activeProfile = savedProf;
       state.specProfile = savedProf || '211X330MLX202';
@@ -4034,12 +4382,14 @@
       loadHistory();
       renderHistoryBadge();
 
-      // v2.7.0: Always open completely empty (zero records displayed).
+      // v2.9.1: Always open completely empty (zero records displayed).
       // Past sessions remain safely stored in Lịch sử phiên đo (localStorage).
       state.records = [];
       state.images = [];
       state.selectedImageIds = [];
       await syncRecordsToDb();
+      const rsEl = document.getElementById('rowSortSelect');
+      if (rsEl) rsEl.value = state.rowSortMode;
       syncSecurityUI();
       recomputeFlags();
       switchView('capture');
