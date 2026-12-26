@@ -358,7 +358,7 @@
           <div>
             <div class="flex items-center gap-1.5">
               <h2 id="welcomeTitle" class="text-lg font-extrabold leading-tight">Versatile Gauge OCR</h2>
-              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-400">v2.5.0</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-400">v2.7.0</span>
             </div>
             <p class="text-xs muted mt-0.5">Phân tích thông số đo lon tự động từ ảnh chụp</p>
           </div>
@@ -481,7 +481,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
             <h1 id="headerTitle" class="text-sm sm:text-base font-bold text-white truncate">Kết quả phân tích</h1>
-            <span id="appVersionBadge" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-white/20 text-white shrink-0">v2.5.0</span>
+            <span id="appVersionBadge" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-white/20 text-white shrink-0">v2.7.0</span>
           </div>
           <p id="headerSubtitle" class="text-[11px] text-blue-100 truncate">Versatile Technology · 0 mẫu</p>
         </div>
@@ -597,7 +597,7 @@
           <button id="btnRunOcrAll" type="button"
             class="touch-btn col-span-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm px-3 shadow disabled:opacity-50">
             <i data-lucide="sparkles" class="w-4 h-4"></i>
-            <span>Đọc ảnh bằng AI Vision</span>
+            <span id="btnRunOcrAllLabel">Đọc ảnh đã chọn (0)</span>
           </button>
           <button id="btnOpenAddRow" type="button"
             class="touch-btn rounded-xl sub-surface font-semibold text-xs px-2.5">
@@ -625,18 +625,21 @@
       <!-- Image Queue -->
       <div class="card p-3 space-y-2.5">
         <div class="flex items-center justify-between gap-2 flex-wrap">
-          <h3 class="text-xs font-bold uppercase tracking-wide muted">Ảnh phiên hiện tại</h3>
+          <div class="min-w-0">
+            <h3 class="text-xs font-bold uppercase tracking-wide muted">Ảnh phiên hiện tại</h3>
+            <p id="imageSelectHint" class="text-[10px] text-blue-400 mt-0.5">Chạm vào từng ảnh để tích chọn thứ tự đọc (1 → 2 → 3...)</p>
+          </div>
           <div class="flex items-center gap-1.5">
-            <button id="btnLoadSampleReal" type="button"
-              class="touch-btn min-h-[34px] px-2.5 rounded-lg sub-surface text-[11px] font-semibold">
-              Mẫu 5 lon thật
+            <button id="btnSelectAllImages" type="button"
+              class="touch-btn min-h-[32px] px-2.5 rounded-lg bg-blue-600/20 text-blue-400 border border-blue-500/30 text-[11px] font-semibold">
+              Chọn hết
             </button>
-            <button id="btnLoadSample12" type="button"
-              class="touch-btn min-h-[34px] px-2.5 rounded-lg bg-blue-600/20 text-blue-400 border border-blue-500/30 text-[11px] font-semibold">
-              Mẫu 12 đầu
+            <button id="btnDeselectAllImages" type="button"
+              class="touch-btn min-h-[32px] px-2.5 rounded-lg sub-surface text-[11px] font-semibold">
+              Bỏ chọn
             </button>
             <button id="btnClearImages" type="button"
-              class="touch-btn min-h-[34px] px-2 rounded-lg text-rose-400 text-[11px] font-semibold">
+              class="touch-btn min-h-[32px] px-2 rounded-lg text-rose-400 text-[11px] font-semibold">
               Xóa
             </button>
           </div>
@@ -1134,7 +1137,7 @@
         </button>
       </div>
 
-      <div class="text-center text-[11px] muted">Phiên bản <span id="settingsVersionText" class="font-bold">v2.5.0</span></div>
+      <div class="text-center text-[11px] muted">Phiên bản <span id="settingsVersionText" class="font-bold">v2.7.0</span></div>
     </div>
   </div>
 
@@ -1416,8 +1419,38 @@
     </div>
   </div>
 
+  <!-- SAVE IMAGE TO PHOTOS MODAL -->
+  <div id="modalSaveImage" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="saveImageTitle">
+    <div class="modal-sheet p-4 sm:p-5 space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <h3 id="saveImageTitle" class="text-base font-bold">Lưu ảnh vào Thư viện máy</h3>
+        <button type="button" data-close-modal="modalSaveImage" class="touch-btn min-h-[38px] w-9 rounded-xl sub-surface">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="rounded-xl bg-blue-500/15 border border-blue-500/30 p-2.5 text-xs text-blue-300 leading-relaxed">
+        <b>Cách lưu vào Ảnh / Thư viện:</b><br/>
+        • Bấm <b>Lưu về Thư viện / Chia sẻ</b> → chọn <b>Lưu hình ảnh (Save Image)</b>.<br/>
+        • Hoặc <b>nhấn giữ trực tiếp vào ảnh bên dưới</b> → chọn <b>Lưu vào Ảnh / Tải hình ảnh xuống</b>.
+      </div>
+      <div class="rounded-xl overflow-hidden border border-[var(--line)] bg-slate-950/60 flex items-center justify-center max-h-[52vh]">
+        <img id="saveImagePreview" src="" alt="Ảnh báo cáo QC" class="w-full h-auto max-h-[52vh] object-contain" />
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <button id="btnShareToGallery" type="button"
+          class="touch-btn min-h-[42px] rounded-xl bg-emerald-600 text-white font-bold text-xs">
+          <i data-lucide="share-2" class="w-4 h-4"></i> Lưu về Thư viện
+        </button>
+        <button id="btnDownloadPngFile" type="button"
+          class="touch-btn min-h-[42px] rounded-xl sub-surface font-bold text-xs">
+          <i data-lucide="download" class="w-4 h-4"></i> Tải file PNG
+        </button>
+      </div>
+    </div>
+  </div>
+
   <script>
-    const APP_VERSION = 'v2.5.0';
+    const APP_VERSION = 'v2.7.0';
     // === CẤU HÌNH MẶC ĐỊNH KHI ĐẨY LÊN GITHUB / VERCEL ===
     // AN TOÀN: Chỉ lưu URL Apps Script Proxy (.../exec). TUYỆT ĐỐI KHÔNG dán GEMINI_API_KEY vào HTML.
     const DEFAULT_PROXY_URL = 'https://script.google.com/macros/s/AKfycbzlaGizTJSTK4FgEnc34LqlNbpziveelSSiT19PZXItk2pBgx38P8dr9tqJxnnYW3tGvA/exec';
@@ -1441,7 +1474,7 @@
       lockFailCount: 'vg_ocr_lock_fail_count',
       lockUntilTs: 'vg_ocr_lock_until_ts'
     };
-    const DB_NAME = 'versatile_gauge_ocr_db_v2';
+    const DB_NAME = 'versatile_gauge_ocr_db_v3';
     const DB_VERSION = 1;
     const STORE_RECORDS = 'records';
     const MAX_UNDO = 30;
@@ -1561,6 +1594,7 @@
       modelName: 'gemini-3.5-flash-lite',
       specs: {}, // { [profile]: { FW: {target, tol}, FCH: {...}, Dome: {...}, Buckle: {...} } }
       images: [],
+      selectedImageIds: [],
       records: [],
       history: [],
       undoStack: [],
@@ -2052,8 +2086,14 @@
         openModal('modalSettings');
         return;
       }
-      const pending = state.images.filter((im) => im.status === 'pending' || im.status === 'error');
-      if (!pending.length) { showToast('Không có ảnh mới đang chờ đọc.', 'info'); return; }
+      const selectedOrdered = state.selectedImageIds
+        .map((id) => state.images.find((im) => im.id === id))
+        .filter(Boolean);
+      const pending = selectedOrdered;
+      if (!pending.length) {
+        showToast('Hãy chạm tích chọn ít nhất 1 ảnh trong hàng chờ theo thứ tự muốn đọc (1, 2, ...).', 'warn');
+        return;
+      }
 
       state.ocrBusy = true;
       const errBanner = document.getElementById('ocrErrorBanner');
@@ -2080,15 +2120,14 @@
         try {
           const parsed = await callGeminiVision(imgObj.dataUrl);
           const sType = String(parsed.sourceType || 'TIR').toUpperCase();
-          const imgOrder = state.images.findIndex((x) => x.id === imgObj.id);
           const newRows = parsed.rows.map((r, rIdx) => normalizeRecord({
             ...r,
             profile: state.activeProfile || r.profile || '211X330MLX202',
             sourceType: sType,
             sourceImageId: imgObj.id,
-            imageOrder: imgOrder >= 0 ? imgOrder : i,
+            imageOrder: i,
             rowOrder: rIdx,
-            note: `AI ảnh #${(imgOrder >= 0 ? imgOrder : i) + 1}: ${imgObj.name}`
+            note: `AI ảnh #${i + 1}: ${imgObj.name}`
           }));
           newRows.forEach((nr) => { state.records.push(nr); addedOps.push({ type: 'delete', id: nr.id }); });
           imgObj.status = 'done'; imgObj.detectedType = sType; imgObj.rowCount = newRows.length;
@@ -2377,13 +2416,75 @@
         ctx.fillText(cd.val, cx + 10, cy + 36);
       });
 
+      const filename = `bao_cao_${profile}_${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}.png`;
+      const dataUrl = canvas.toDataURL('image/png');
+      window.__lastReportPng = { dataUrl, filename, blob: null };
+      const preview = document.getElementById('saveImagePreview');
+      if (preview) preview.src = dataUrl;
+      const shareBtn = document.getElementById('btnShareToGallery');
+
+      canvas.toBlob(async (blob) => {
+        if (blob && window.__lastReportPng) window.__lastReportPng.blob = blob;
+        const canShareFile = (() => {
+          try {
+            if (!blob || !navigator.share || !navigator.canShare) return false;
+            const file = new File([blob], filename, { type: 'image/png' });
+            return navigator.canShare({ files: [file] });
+          } catch { return false; }
+        })();
+
+        if (shareBtn) shareBtn.classList.toggle('opacity-50', !canShareFile);
+        openModal('modalSaveImage');
+
+        // On mobile browsers supporting Web Share Level 2, open native sheet directly so user taps "Save Image"
+        if (canShareFile) {
+          try {
+            const file = new File([blob], filename, { type: 'image/png' });
+            await navigator.share({ files: [file], title: filename });
+            showToast('Đã mở bảng chia sẻ — chọn "Lưu hình ảnh" để lưu vào Thư viện.', 'ok');
+          } catch (err) {
+            if (err && err.name !== 'AbortError') {
+              showToast('Hãy nhấn giữ vào ảnh để lưu thẳng về Thư viện máy.', 'info');
+            }
+          }
+        }
+      }, 'image/png');
+    }
+
+    async function shareLastReportPng() {
+      const item = window.__lastReportPng;
+      if (!item) return;
+      try {
+        let blob = item.blob;
+        if (!blob) {
+          const res = await fetch(item.dataUrl);
+          blob = await res.blob();
+          item.blob = blob;
+        }
+        const file = new File([blob], item.filename, { type: 'image/png' });
+        if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: item.filename });
+          showToast('Chọn "Lưu hình ảnh" (Save Image) để lưu vào Thư viện.', 'ok');
+          return;
+        }
+        showToast('Trình duyệt này không hỗ trợ chia sẻ file trực tiếp. Hãy nhấn giữ vào ảnh để lưu về Thư viện!', 'warn');
+      } catch (err) {
+        if (err && err.name !== 'AbortError') {
+          showToast('Hãy nhấn giữ vào ảnh bên trên để lưu về Thư viện máy.', 'info');
+        }
+      }
+    }
+
+    function downloadLastReportPng() {
+      const item = window.__lastReportPng;
+      if (!item) return;
       const a = document.createElement('a');
-      a.download = `bao_cao_${profile}_${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}.png`;
-      a.href = canvas.toDataURL('image/png');
+      a.download = item.filename;
+      a.href = item.dataUrl;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
-      showToast('Đã lưu ảnh PNG thẻ báo cáo sạch nét!', 'ok');
+      showToast('Đã tải file PNG thẻ báo cáo!', 'ok');
     }
 
     function roundRect(ctx, x, y, w, h, r) {
@@ -2637,33 +2738,71 @@
       }
     }
 
+    function syncOcrSelectionUI() {
+      state.selectedImageIds = state.selectedImageIds.filter((id) => state.images.some((im) => im.id === id));
+      const nSel = state.selectedImageIds.length;
+      const nTot = state.images.length;
+      const lbl = document.getElementById('btnRunOcrAllLabel');
+      if (lbl) {
+        lbl.textContent = nSel > 0
+          ? `Đọc ${nSel} ảnh theo thứ tự (1→${nSel})`
+          : `Đọc ảnh đã chọn (0)`;
+      }
+      const hint = document.getElementById('imageSelectHint');
+      if (hint) {
+        hint.textContent = nTot === 0
+          ? 'Chưa có ảnh. Tải lên hoặc chụp ảnh màn hình máy đo.'
+          : (nSel === 0
+            ? `Chạm vào từng ảnh để tích chọn thứ tự đọc (0/${nTot} đã chọn)`
+            : `Đã chọn ${nSel}/${nTot} ảnh — sẽ đọc theo đúng thứ tự số 1 → ${nSel}`);
+      }
+    }
+
     function renderImageQueue() {
       const container = document.getElementById('imageQueueList');
+      syncOcrSelectionUI();
       if (!state.images.length) {
-        container.innerHTML = `<div class="col-span-2 sm:col-span-4 rounded-xl border border-dashed border-[var(--line)] py-5 px-3 text-center text-xs muted">Chưa có ảnh mới. Tải ảnh máy đo hoặc bấm <b>Mẫu 12 đầu</b> để xem ngay thẻ báo cáo.</div>`;
+        container.innerHTML = `<div class="col-span-2 sm:col-span-4 rounded-xl border border-dashed border-[var(--line)] py-6 px-3 text-center text-xs muted">Chưa có dữ liệu & chưa có ảnh nào. Hãy chọn <b>PROFILE</b> rồi tải ảnh máy đo lên để bắt đầu.</div>`;
         return;
       }
       const stLabel = { pending: 'Chờ đọc', processing: 'Đang đọc...', done: 'Xong', error: 'Lỗi' };
       const stCls = { pending: 'bg-slate-800', processing: 'bg-blue-600', done: 'bg-emerald-600', error: 'bg-rose-600' };
-      container.innerHTML = state.images.map((im, idx) => `
-        <div class="rounded-xl border border-[var(--line)] overflow-hidden sub-surface">
-          <div class="relative aspect-[4/3] cursor-pointer" data-action="lightbox" data-img-id="${escapeHtml(im.id)}">
+      container.innerHTML = state.images.map((im) => {
+        const selIdx = state.selectedImageIds.indexOf(im.id);
+        const isSel = selIdx >= 0;
+        const cardBorder = isSel ? 'border-blue-500 ring-2 ring-blue-500/70' : 'border-[var(--line)] opacity-75';
+        const badgeHtml = isSel
+          ? `<span class="min-w-[26px] h-[26px] px-1.5 rounded-full bg-blue-600 text-white text-xs font-extrabold flex items-center justify-center shadow-lg border-2 border-white">${selIdx + 1}</span>`
+          : `<span class="w-[26px] h-[26px] rounded-full bg-black/55 border-2 border-white/80 flex items-center justify-center text-white/90 text-[11px] font-bold"></span>`;
+        return `
+        <div class="rounded-xl border ${cardBorder} overflow-hidden sub-surface transition">
+          <div class="relative aspect-[4/3] cursor-pointer" data-action="toggle-select-img" data-img-id="${escapeHtml(im.id)}">
             <img src="${im.dataUrl}" alt="${escapeHtml(im.name)}" class="w-full h-full object-cover" />
-            <span class="absolute top-1 left-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold text-white bg-blue-700/95">#${idx + 1}</span>
+            <div class="absolute top-1.5 left-1.5 pointer-events-none">${badgeHtml}</div>
             <span class="absolute bottom-1 left-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold text-white ${stCls[im.status]}">${stLabel[im.status]}${im.status === 'done' ? ` · ${im.rowCount}` : ''}</span>
-            <button type="button" data-action="remove-img" data-img-id="${escapeHtml(im.id)}" class="absolute top-1 right-1 w-6 h-6 rounded-full bg-black/70 text-white flex items-center justify-center"><i data-lucide="x" class="w-3 h-3"></i></button>
+            <button type="button" data-action="lightbox" data-img-id="${escapeHtml(im.id)}" title="Phóng to ảnh"
+              class="absolute bottom-1 right-1 w-6 h-6 rounded-full bg-black/65 text-white flex items-center justify-center">
+              <i data-lucide="zoom-in" class="w-3 h-3"></i>
+            </button>
+            <button type="button" data-action="remove-img" data-img-id="${escapeHtml(im.id)}" title="Xóa ảnh"
+              class="absolute top-1 right-1 w-6 h-6 rounded-full bg-black/70 text-white flex items-center justify-center">
+              <i data-lucide="x" class="w-3 h-3"></i>
+            </button>
           </div>
-          <div class="px-2 py-1 flex items-center justify-between gap-1">
+          <div class="px-2 py-1 flex items-center justify-between gap-1 cursor-pointer" data-action="toggle-select-img" data-img-id="${escapeHtml(im.id)}">
             <div class="text-[10px] truncate font-semibold flex-1">${escapeHtml(im.name)}</div>
           </div>
-          <div class="px-1.5 pb-1.5 grid grid-cols-3 gap-1">
-            <button type="button" data-action="move-img-left" data-img-id="${escapeHtml(im.id)}" ${idx === 0 ? 'disabled' : ''} class="min-h-[28px] rounded-lg border border-[var(--line)] text-[10px] font-bold disabled:opacity-30">◀</button>
-            <button type="button" data-action="crop-img" data-img-id="${escapeHtml(im.id)}" class="min-h-[28px] rounded-lg bg-blue-600/20 text-blue-400 border border-blue-500/30 text-[10px] font-bold">Cắt</button>
-            <button type="button" data-action="move-img-right" data-img-id="${escapeHtml(im.id)}" ${idx === state.images.length - 1 ? 'disabled' : ''} class="min-h-[28px] rounded-lg border border-[var(--line)] text-[10px] font-bold disabled:opacity-30">▶</button>
+          <div class="px-1.5 pb-1.5 grid grid-cols-2 gap-1">
+            <button type="button" data-action="toggle-select-img" data-img-id="${escapeHtml(im.id)}"
+              class="min-h-[28px] rounded-lg text-[10px] font-bold ${isSel ? 'bg-blue-600 text-white' : 'border border-[var(--line)] muted'}">
+              ${isSel ? `Đã chọn #${selIdx + 1}` : 'Chọn đọc'}
+            </button>
+            <button type="button" data-action="crop-img" data-img-id="${escapeHtml(im.id)}"
+              class="min-h-[28px] rounded-lg bg-blue-600/20 text-blue-400 border border-blue-500/30 text-[10px] font-bold">Cắt</button>
           </div>
           ${im.errorMsg ? `<div class="px-2 pb-1 text-[10px] text-rose-400 line-clamp-2">${escapeHtml(im.errorMsg)}</div>` : ''}
-        </div>
-      `).join('');
+        </div>`;
+      }).join('');
     }
 
     function renderReviewView() {
@@ -3280,6 +3419,7 @@
           }
           state.records = [];
           state.images = [];
+          state.selectedImageIds = [];
           await syncRecordsToDb();
           renderAll();
           showToast('Đã lưu vào Lịch sử và xóa sạch phiên hiện tại.', 'ok');
@@ -3404,6 +3544,8 @@
       });
 
       // Settings modal
+      document.getElementById('btnShareToGallery').addEventListener('click', () => shareLastReportPng());
+      document.getElementById('btnDownloadPngFile').addEventListener('click', () => downloadLastReportPng());
       document.getElementById('btnOpenWelcome').addEventListener('click', () => openWelcomeScreen());
       document.getElementById('btnWelcomeStart').addEventListener('click', () => closeWelcomeScreen());
       document.getElementById('btnWelcomeOpenSecurity').addEventListener('click', () => {
@@ -3601,29 +3743,23 @@
         renderAll();
       });
       document.getElementById('btnRunOcrAll').addEventListener('click', handleRunOcrAll);
+      document.getElementById('btnSelectAllImages').addEventListener('click', () => {
+        state.selectedImageIds = state.images.map((im) => im.id);
+        renderImageQueue();
+        if (window.lucide) lucide.createIcons();
+      });
+      document.getElementById('btnDeselectAllImages').addEventListener('click', () => {
+        state.selectedImageIds = [];
+        renderImageQueue();
+        if (window.lucide) lucide.createIcons();
+      });
       document.getElementById('btnClearImages').addEventListener('click', () => {
-        state.images = []; renderAll();
+        state.images = [];
+        state.selectedImageIds = [];
+        renderAll();
       });
 
-      // Load samples
-      document.getElementById('btnLoadSampleReal').addEventListener('click', async () => {
-        state.measureMode = 'random';
-        safeLsSet(STORAGE_KEYS.measureMode, 'random');
-        state.records = SAMPLE_REAL_5.map((d) => normalizeRecord({ ...d, id: uid('real') }));
-        state.selectedProfile = '211X330MLX202';
-        recomputeFlags(); await syncRecordsToDb(); renderAll();
-        showToast('Đã nạp 5 lon thực tế từ ảnh bạn gửi.', 'ok');
-        switchView('analysis');
-      });
-      document.getElementById('btnLoadSample12').addEventListener('click', async () => {
-        state.measureMode = 'head12';
-        safeLsSet(STORAGE_KEYS.measureMode, 'head12');
-        state.records = SAMPLE_DEMO_12.map((d) => normalizeRecord({ ...d, id: uid('h12') }));
-        state.selectedProfile = '211X330MLX202';
-        recomputeFlags(); await syncRecordsToDb(); renderAll();
-        showToast('Đã nạp bộ mẫu 12 đầu để xem thẻ báo cáo 1 màn hình!', 'ok');
-        switchView('analysis');
-      });
+      // (Sample buttons removed in v2.7.0 for clean production startup)
 
       // Add / Paste
       document.getElementById('btnOpenAddRow').addEventListener('click', openAddRecordModal);
@@ -3743,9 +3879,18 @@
             document.getElementById('lightboxImg').src = im.dataUrl;
             openModal('modalLightbox');
           }
+        } else if (action === 'toggle-select-img') {
+          e.stopPropagation();
+          const imgId = t.dataset.imgId;
+          const pos = state.selectedImageIds.indexOf(imgId);
+          if (pos >= 0) state.selectedImageIds.splice(pos, 1);
+          else state.selectedImageIds.push(imgId);
+          renderImageQueue();
+          if (window.lucide) lucide.createIcons();
         } else if (action === 'remove-img') {
           e.stopPropagation();
           state.images = state.images.filter((x) => x.id !== t.dataset.imgId);
+          state.selectedImageIds = state.selectedImageIds.filter((id) => id !== t.dataset.imgId);
           renderAll();
         } else if (action === 'move-img-left') {
           const i = state.images.findIndex((x) => x.id === t.dataset.imgId);
@@ -3889,18 +4034,15 @@
       loadHistory();
       renderHistoryBadge();
 
-      const saved = await loadRecordsFromDb();
-      // Remove legacy auto-loaded demo rows automatically if ALL rows are untouched 'Ảnh mẫu thực tế'
-      const isOnlyLegacySample = saved.length > 0 && saved.every((r) => r.note === 'Ảnh mẫu thực tế');
-      if (saved.length > 0 && !isOnlyLegacySample) {
-        state.records = saved;
-      } else {
-        state.records = [];
-        if (isOnlyLegacySample) await syncRecordsToDb();
-      }
+      // v2.7.0: Always open completely empty (zero records displayed).
+      // Past sessions remain safely stored in Lịch sử phiên đo (localStorage).
+      state.records = [];
+      state.images = [];
+      state.selectedImageIds = [];
+      await syncRecordsToDb();
       syncSecurityUI();
       recomputeFlags();
-      switchView(state.records.length > 0 ? 'analysis' : 'capture');
+      switchView('capture');
 
       const seenWelcome = safeLsGet(STORAGE_KEYS.welcomeSeen, '0') === '1';
       if (!seenWelcome) {
